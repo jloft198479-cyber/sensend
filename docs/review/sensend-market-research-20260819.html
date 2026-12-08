@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensend 市场调研报告 · 竞品与差异化定位</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d28;
+  --surface-2: #232735;
+  --border: #2e3344;
+  --text: #e4e6ed;
+  --text-dim: #8b8fa3;
+  --accent: #00d4ff;
+  --accent-2: #7c5cff;
+  --green: #00e887;
+  --orange: #ff8c42;
+  --red: #ff4d6d;
+  --yellow: #ffd23f;
+  --radius: 12px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+.container { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+/* Hero */
+.hero {
+  background: linear-gradient(135deg, #0a0c12 0%, #161922 40%, #1e1535 100%);
+  padding: 64px 0 48px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -10%;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-inner { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; }
+.hero-badge {
+  display: inline-block;
+  background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.3);
+  color: var(--accent);
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+.hero h1 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, #fff 0%, #a0b4d8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero .subtitle { font-size: 17px; color: var(--text-dim); max-width: 640px; }
+.hero-meta { display: flex; gap: 32px; margin-top: 28px; flex-wrap: wrap; }
+.hero-meta-item { font-size: 14px; color: var(--text-dim); }
+.hero-meta-item strong { color: var(--text); font-weight: 600; }
+
+/* Nav */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15,17,23,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+.nav-inner { max-width: 1100px; margin: 0 auto; padding: 0 24px; display: flex; gap: 8px; overflow-x: auto; }
+.nav-inner a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.nav-inner a:hover { color: var(--text); background: var(--surface-2); }
+
+/* Section */
+.section { padding: 48px 0; border-bottom: 1px solid var(--border); }
+.section:last-child { border-bottom: none; }
+.section-tag {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.section h2 { font-size: 26px; font-weight: 700; margin-bottom: 16px; }
+.section p { color: var(--text-dim); margin-bottom: 12px; }
+
+/* Cards */
+.card-grid { display: grid; gap: 16px; margin-top: 24px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--accent); }
+
+/* Competitor Table */
+.comp-table-wrap { overflow-x: auto; margin-top: 24px; border-radius: var(--radius); border: 1px solid var(--border); }
+.comp-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px; }
+.comp-table th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.comp-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.comp-table tr:hover td { background: rgba(0,212,255,0.03); }
+.comp-table .comp-name { color: var(--text); font-weight: 600; }
+.comp-table .highlight-row td { background: rgba(0,232,135,0.04); }
+.comp-table .highlight-row .comp-name { color: var(--green); }
+
+/* Category cards */
+.cat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.cat-card-header {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.cat-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.cat-icon-1 { background: rgba(0,212,255,0.12); color: var(--accent); }
+.cat-icon-2 { background: rgba(124,92,255,0.12); color: var(--accent-2); }
+.cat-icon-3 { background: rgba(255,140,66,0.12); color: var(--orange); }
+.cat-card-header h3 { font-size: 18px; font-weight: 700; }
+.cat-card-header .cat-sub { font-size: 13px; color: var(--text-dim); }
+.cat-card-body { padding: 20px 24px; }
+
+/* Competitor detail */
+.comp-detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.comp-detail:last-child { border-bottom: none; }
+.comp-detail-name { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.comp-detail-name .badge { font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-left: 8px; vertical-align: middle; }
+.badge-hot { background: rgba(255,77,109,0.15); color: var(--red); }
+.badge-niche { background: rgba(255,210,63,0.15); color: var(--yellow); }
+.badge-system { background: rgba(0,232,135,0.15); color: var(--green); }
+.comp-detail-info { font-size: 14px; color: var(--text-dim); }
+.comp-detail-info span { color: var(--text); }
+.comp-detail-pros { font-size: 13px; color: var(--green); }
+.comp-detail-cons { font-size: 13px; color: var(--red); }
+.comp-detail-pros::before { content: '✓ '; }
+.comp-detail-cons::before { content: '✗ '; }
+
+/* Positioning Map */
+.pos-map-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  margin-top: 24px;
+}
+.pos-map {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  background:
+    linear-gradient(0deg, transparent 49.5%, var(--border) 49.5%, var(--border) 50.5%, transparent 50.5%),
+    linear-gradient(90deg, transparent 49.5%, var(--border) 49.5%, var(--border) 50.5%, transparent 50.5%);
+  background-size: 100% 100%;
+  border-radius: 8px;
+}
+.pos-map-axis-y {
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  transform: rotate(-90deg) translateX(50%);
+  transform-origin: left center;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.pos-map-axis-x {
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.pos-map-label-tl, .pos-map-label-tr, .pos-map-label-bl, .pos-map-label-br {
+  position: absolute;
+  font-size: 11px;
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+.pos-map-label-tl { top: 12px; left: 16px; }
+.pos-map-label-tr { top: 12px; right: 16px; }
+.pos-map-label-bl { bottom: 12px; left: 16px; }
+.pos-map-label-br { bottom: 12px; right: 16px; }
+.pos-dot {
+  position: absolute;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.pos-dot:hover { transform: translate(-50%, -50%) scale(1.4); }
+.pos-dot::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  font-weight: 600;
+}
+.pos-dot.sensend {
+  width: 18px; height: 18px;
+  border: 3px solid var(--green);
+  box-shadow: 0 0 20px rgba(0,232,135,0.4);
+}
+.pos-dot.sensend::after { color: var(--green); font-size: 14px; }
+
+/* SWOT */
+.swot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 24px;
+}
+.swot-box {
+  border-radius: var(--radius);
+  padding: 24px;
+  border: 1px solid var(--border);
+}
+.swot-box h4 { font-size: 16px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.swot-box ul { list-style: none; }
+.swot-box li { font-size: 14px; color: var(--text-dim); padding: 4px 0; padding-left: 16px; position: relative; }
+.swot-box li::before { content: '•'; position: absolute; left: 0; }
+.swot-s { background: rgba(0,232,135,0.05); border-color: rgba(0,232,135,0.2); }
+.swot-s h4 { color: var(--green); }
+.swot-w { background: rgba(255,210,63,0.05); border-color: rgba(255,210,63,0.2); }
+.swot-w h4 { color: var(--yellow); }
+.swot-o { background: rgba(0,212,255,0.05); border-color: rgba(0,212,255,0.2); }
+.swot-o h4 { color: var(--accent); }
+.swot-t { background: rgba(255,77,109,0.05); border-color: rgba(255,77,109,0.2); }
+.swot-t h4 { color: var(--red); }
+
+/* Suggestion */
+.sugg-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 16px;
+  display: flex;
+  gap: 20px;
+}
+.sugg-num {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--accent);
+  flex-shrink: 0;
+  min-width: 48px;
+}
+.sugg-content h4 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.sugg-content p { font-size: 14px; color: var(--text-dim); margin: 0; }
+.sugg-content .priority { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 4px; margin-top: 8px; }
+.priority-p0 { background: rgba(255,77,109,0.15); color: var(--red); }
+.priority-p1 { background: rgba(255,140,66,0.15); color: var(--orange); }
+.priority-p2 { background: rgba(0,212,255,0.15); color: var(--accent); }
+
+/* Feature comparison matrix */
+.feat-matrix-wrap { overflow-x: auto; margin-top: 24px; border-radius: var(--radius); border: 1px solid var(--border); }
+.feat-matrix { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 800px; }
+.feat-matrix th { background: var(--surface-2); padding: 10px 14px; text-align: center; border-bottom: 1px solid var(--border); font-weight: 600; }
+.feat-matrix th:first-child { text-align: left; }
+.feat-matrix td { padding: 10px 14px; text-align: center; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+.feat-matrix td:first-child { text-align: left; color: var(--text); font-weight: 500; }
+.feat-matrix .yes { color: var(--green); font-weight: 600; }
+.feat-matrix .no { color: var(--text-dim); opacity: 0.4; }
+.feat-matrix .partial { color: var(--yellow); }
+.feat-matrix .sensend-col { background: rgba(0,232,135,0.04); }
+.feat-matrix .sensend-col.yes { color: var(--green); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero h1 { font-size: 26px; }
+  .swot-grid { grid-template-columns: 1fr; }
+  .comp-detail { grid-template-columns: 1fr; }
+  .sugg-card { flex-direction: column; }
+}
+
+/* Footer */
+.footer { text-align: center; padding: 40px 0; color: var(--text-dim); font-size: 13px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">Market Research · 2026.08</div>
+    <h1>Sensend 竞品与差异化定位调研</h1>
+    <p class="subtitle">超轻量桌面悬浮记事本，全局快捷键唤起 + @平台一键分发。聚焦竞品格局扫描与差异化卡位分析。</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">产品版本：<strong>v0.4.0</strong></div>
+      <div class="hero-meta-item">技术栈：<strong>Tauri 2.x + Vue3 + TipTap</strong></div>
+      <div class="hero-meta-item">调研覆盖竞品：<strong>12 款</strong></div>
+      <div class="hero-meta-item">数据时效：<strong>2025-2026</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#overview">总览</a>
+    <a href="#cat1">快速记事类</a>
+    <a href="#cat2">桌面笔记类</a>
+    <a href="#cat3">快捷输入类</a>
+    <a href="#matrix">功能矩阵</a>
+    <a href="#positioning">定位图</a>
+    <a href="#swot">SWOT</a>
+    <a href="#suggestions">发展建议</a>
+  </div>
+</nav>
+
+<div class="container">
+
+<!-- Overview -->
+<section class="section" id="overview">
+  <div class="section-tag">01 / Overview</div>
+  <h2>竞品全景总览</h2>
+  <p>Sensend 处于「快速记事」与「多平台分发」的交叉地带。市面上没有任何一款产品同时做到<strong>桌面悬浮唤起 + 富文本编辑 + @平台 mention 分发</strong>，这是 Sensend 的核心差异化空间。</p>
+
+  <div class="comp-table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>产品</th>
+          <th>类别</th>
+          <th>核心定位</th>
+          <th>唤起方式</th>
+          <th>多平台分发</th>
+          <th>定价</th>
+          <th>平台</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="comp-name">Flomo 浮墨</td>
+          <td>快速记事</td>
+          <td>碎片化卡片笔记，先记录后整理</td>
+          <td>App/微信/API</td>
+          <td><span style="color:var(--text-dim)">✗ 自身存储</span></td>
+          <td>¥99/年</td>
+          <td>全平台</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Tot</td>
+          <td>快速记事</td>
+          <td>7色点极简文本收集器</td>
+          <td>菜单栏/Click</td>
+          <td><span style="color:var(--text-dim)">✗ 仅iCloud</span></td>
+          <td>$19.99 买断</td>
+          <td>Apple生态</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Apple Notes</td>
+          <td>快速记事</td>
+          <td>系统自带备忘录</td>
+          <td>系统快捷键</td>
+          <td><span style="color:var(--text-dim)">✗</span></td>
+          <td>免费</td>
+          <td>Apple生态</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Sticky Notes</td>
+          <td>快速记事</td>
+          <td>Windows系统便签</td>
+          <td>Ctrl+N</td>
+          <td><span style="color:var(--text-dim)">✗</span></td>
+          <td>免费</td>
+          <td>Windows</td>
+        </tr>
+        <tr>
+          <td class="comp-name">小黄条</td>
+          <td>快速记事</td>
+          <td>桌面悬浮待办+便签</td>
+          <td>桌面常驻</td>
+          <td><span style="color:var(--text-dim)">✗</span></td>
+          <td>免费/会员</td>
+          <td>Windows/移动</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Notion</td>
+          <td>桌面笔记</td>
+          <td>模块化协作知识库</td>
+          <td>App/Quick Note</td>
+          <td><span class="partial">部分(Web Clipper)</span></td>
+          <td>$10/人/月</td>
+          <td>全平台</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Obsidian</td>
+          <td>桌面笔记</td>
+          <td>本地Markdown双链知识库</td>
+          <td>App启动</td>
+          <td><span class="partial">插件实现</span></td>
+          <td>免费/Sync $4/月</td>
+          <td>全平台</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Logseq</td>
+          <td>桌面笔记</td>
+          <td>开源大纲式双链笔记</td>
+          <td>App启动</td>
+          <td><span style="color:var(--text-dim)">✗</span></td>
+          <td>免费</td>
+          <td>全平台</td>
+        </tr>
+        <tr>
+          <td class="comp-name">PopClip</td>
+          <td>快捷输入</td>
+          <td>选中文本弹出操作菜单</td>
+          <td>选中文本</td>
+          <td><span class="partial">扩展发送</span></td>
+          <td>¥25 买断</td>
+          <td>macOS</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Alfred</td>
+          <td>快捷输入</td>
+          <td>Mac启动器+剪贴板+Snippet</td>
+          <td>热键唤起</td>
+          <td><span class="partial">Workflow</span></td>
+          <td>£34 终身</td>
+          <td>macOS</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Raycast</td>
+          <td>快捷输入</td>
+          <td>现代启动器+AI+扩展</td>
+          <td>热键唤起</td>
+          <td><span class="partial">扩展</span></td>
+          <td>免费/Pro $8/月</td>
+          <td>macOS/Win</td>
+        </tr>
+        <tr>
+          <td class="comp-name">Web Clipper</td>
+          <td>快捷输入</td>
+          <td>浏览器扩展，剪藏到多平台</td>
+          <td>浏览器内</td>
+          <td><span class="yes">✓ 多平台</span></td>
+          <td>免费</td>
+          <td>浏览器</td>
+        </tr>
+        <tr class="highlight-row">
+          <td class="comp-name">Sensend</td>
+          <td>快速记事+分发</td>
+          <td>悬浮记事本+@平台一键分发</td>
+          <td>Alt+Shift+F 全局</td>
+          <td><span style="color:var(--green)">✓ @mention原生</span></td>
+          <td>—</td>
+          <td>Windows(Tauri)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Category 1: Quick Note -->
+<section class="section" id="cat1">
+  <div class="section-tag">02 / Category Analysis</div>
+  <h2>第一类：快速记事工具</h2>
+  <p>这类产品主打「低门槛、快速记录」，是 Sensend 最直接的竞争赛道。</p>
+
+  <div class="cat-card">
+    <div class="cat-card-header">
+      <div class="cat-icon cat-icon-1">⚡</div>
+      <div>
+        <h3>快速记事类竞品</h3>
+        <div class="cat-sub">Flomo · Tot · Apple Notes · Sticky Notes · 小黄条</div>
+      </div>
+    </div>
+    <div class="cat-card-body">
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Flomo 浮墨笔记 <span class="badge badge-hot">最直接竞品</span></div>
+          <div class="comp-detail-info">
+            定位：碎片化知识管理卡片笔记，"先记录后整理"<br>
+            唤起：App打开 / 微信服务号 / API<br>
+            分发：<span>无</span>，内容存于Flomo自身<br>
+            定价：月¥15 / 年¥99 · 用户量百万级，App Store 4.9分<br>
+            用户群体：创作者/学习者/思考者，碎片化记录与回顾需求<br>
+            特色：AI洞察、相关笔记、每日回顾、热力图、标签体系
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">极简输入门槛低、AI加持发现隐藏关联、全平台同步、API生态丰富、隐私保护</div>
+          <div class="comp-detail-cons">不支持多平台分发、移动优先非桌面悬浮、不支持富文本、不适合写长文、免费版受限</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Tot <span class="badge badge-niche">极简标杆</span></div>
+          <div class="comp-detail-info">
+            定位：7色点极简文本收集器<br>
+            唤起：菜单栏点击 / 快捷键<br>
+            分发：<span>无</span>，仅iCloud同步<br>
+            定价：Mac $19.99 / iOS $1.99 买断<br>
+            用户群体：Apple生态极简主义者、设计师、轻度记录用户<br>
+            特色：7个色点对应7条笔记、Markdown支持、设计精美
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">极其极简、设计精美、Apple生态无缝、菜单栏常驻</div>
+          <div class="comp-detail-cons">仅7条笔记上限、不支持多平台分发、仅Apple生态、无富文本</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Apple Notes / Sticky Notes <span class="badge badge-system">系统自带</span></div>
+          <div class="comp-detail-info">
+            定位：操作系统自带便签/备忘录<br>
+            唤起：系统快捷键 / Ctrl+N<br>
+            分发：<span>无</span><br>
+            定价：免费 · 覆盖所有用户<br>
+            用户群体：系统普通用户，临时便签需求<br>
+            特色：零成本、系统级集成、基础文本记录
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">免费零门槛、系统原生集成、无需安装、全设备覆盖</div>
+          <div class="comp-detail-cons">功能单一、不支持多平台分发、无富文本编辑、跨生态同步差</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">小黄条</div>
+          <div class="comp-detail-info">
+            定位：桌面悬浮待办+便签+日历<br>
+            唤起：桌面常驻 / 快捷键<br>
+            分发：<span>无</span><br>
+            定价：免费 / 会员制<br>
+            用户群体：Windows桌面待办管理用户、职场人士<br>
+            特色：透明悬浮、桌面嵌入、待办管理、倒计时
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">桌面悬浮常驻、透明自适应、功能丰富、Windows原生</div>
+          <div class="comp-detail-cons">偏待办管理非笔记、不支持多平台分发、UI较传统、不支持富文本编辑</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Category 2: Desktop Notes -->
+<section class="section" id="cat2">
+  <div class="section-tag">03 / Category Analysis</div>
+  <h2>第二类：桌面笔记知识库</h2>
+  <p>这类产品是「重武器」，适合体系化知识管理，但在「快速记录」场景下显得笨重。它们既是竞品，也是 Sensend 的<strong>分发目标平台</strong>。</p>
+
+  <div class="cat-card">
+    <div class="cat-card-header">
+      <div class="cat-icon cat-icon-2">📚</div>
+      <div>
+        <h3>桌面笔记类竞品</h3>
+        <div class="cat-sub">Notion · Obsidian · Logseq</div>
+      </div>
+    </div>
+    <div class="cat-card-body">
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Notion <span class="badge badge-hot">全能巨头</span></div>
+          <div class="comp-detail-info">
+            定位：模块化协作知识库，2026年已进化为AI Agent<br>
+            唤起：App / Quick Note（macOS）/ Web<br>
+            分发：<span class="partial">Web Clipper浏览器扩展</span><br>
+            定价：免费个人版(受限) / 团队$10/人/月<br>
+            用户群体：团队协作者、知识工作者、项目经理<br>
+            特色：数据库+页面+块、AI多步骤任务、团队协作、丰富模板
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">全能型、协作强、生态丰富、AI Agent能力、跨平台</div>
+          <div class="comp-detail-cons">重量级启动慢、国内访问不稳定、不适合快速记事、Web应用性能瓶颈</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Obsidian <span class="badge badge-niche">本地派首选</span></div>
+          <div class="comp-detail-info">
+            定位：本地Markdown双链知识库<br>
+            唤起：App启动（较重）<br>
+            分发：<span class="partial">社区插件可实现</span><br>
+            定价：免费全功能 / 商业$50/年 / Sync $4/月<br>
+            用户群体：本地优先派研究者、开发者、深度知识管理者<br>
+            特色：双向链接、知识图谱、1000+插件、本地存储
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">本地数据主权、插件生态强大、免费全功能、知识图谱可视化</div>
+          <div class="comp-detail-cons">学习成本高、不适合快速记事、启动重、需手动搭建工作流</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Logseq</div>
+          <div class="comp-detail-info">
+            定位：开源大纲式双链笔记<br>
+            唤起：App启动<br>
+            分发：<span>无</span><br>
+            定价：免费 / 同步约$5/月<br>
+            用户群体：开源爱好者、大纲思维研究者、学术用户<br>
+            特色：块级双链、每日日记、白板、PDF标注、Git版本控制
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">开源免费、块级引用灵活、自动反向链接、无供应商锁定</div>
+          <div class="comp-detail-cons">大纲式不适合所有人、不适合快速记事、生态较小</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Category 3: Quick Input -->
+<section class="section" id="cat3">
+  <div class="section-tag">04 / Category Analysis</div>
+  <h2>第三类：快捷输入与分发工具</h2>
+  <p>这类产品在「快速唤起」和「分发到其他应用」上有深厚积累，但它们不是笔记工具，缺乏编辑能力。</p>
+
+  <div class="cat-card">
+    <div class="cat-card-header">
+      <div class="cat-icon cat-icon-3">🚀</div>
+      <div>
+        <h3>快捷输入类竞品</h3>
+        <div class="cat-sub">PopClip · Alfred · Raycast · Web Clipper</div>
+      </div>
+    </div>
+    <div class="cat-card-body">
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">PopClip</div>
+          <div class="comp-detail-info">
+            定位：选中文本后弹出操作菜单<br>
+            唤起：选中文本自动弹出<br>
+            分发：<span class="partial">100+扩展发送到其他App</span><br>
+            定价：¥25 买断<br>
+            用户群体：Mac重度效率用户、文字工作者<br>
+            特色：即选即用、格式化、搜索、发送到指定App
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">即选即用零摩擦、扩展丰富、轻量、操作直觉</div>
+          <div class="comp-detail-cons">仅macOS、不支持编辑、不产生内容只操作已有文本、无笔记管理</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Alfred</div>
+          <div class="comp-detail-info">
+            定位：Mac效率启动器 + 剪贴板历史 + Snippet<br>
+            唤起：热键唤起搜索框<br>
+            分发：<span class="partial">Workflow自定义</span><br>
+            定价：免费基础版 / Powerpack £34终身<br>
+            用户群体：Mac效率极客、自动化工作流用户<br>
+            特色：启动器、剪贴板历史、文本扩展、自定义工作流
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">生态成熟、工作流强大、剪贴板管理、文本扩展</div>
+          <div class="comp-detail-cons">仅macOS、非笔记工具、高级功能需付费、学习曲线</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Raycast <span class="badge badge-hot">新锐势力</span></div>
+          <div class="comp-detail-info">
+            定位：现代启动器 + AI + 扩展生态<br>
+            唤起：热键唤起<br>
+            分发：<span class="partial">扩展生态</span><br>
+            定价：免费 / Pro $8/月<br>
+            用户群体：Mac新锐效率用户、开发者、AI早期采用者<br>
+            特色：AI Extensions、Snippet、扩展Store、2025年扩展到Windows
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">设计现代、AI整合、扩展生态活跃、跨平台扩展中</div>
+          <div class="comp-detail-cons">偏启动器定位、非笔记工具、Pro需订阅、Windows支持仍在早期</div>
+        </div>
+      </div>
+
+      <div class="comp-detail">
+        <div>
+          <div class="comp-detail-name">Web Clipper</div>
+          <div class="comp-detail-info">
+            定位：浏览器扩展，网页内容剪藏到多平台<br>
+            唤起：浏览器内点击<br>
+            分发：<span class="yes">✓ Notion/FlowUs/Obsidian/Flomo等</span><br>
+            定价：免费（开源）<br>
+            用户群体：多平台笔记用户、信息收集者、研究者<br>
+            特色：支持20+平台、AI摘要、模板定制
+          </div>
+        </div>
+        <div>
+          <div class="comp-detail-pros">多平台分发能力强、开源免费、支持的平台多</div>
+          <div class="comp-detail-cons">仅限网页内容、非笔记工具、无编辑能力、依赖浏览器</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Feature Matrix -->
+<section class="section" id="matrix">
+  <div class="section-tag">05 / Feature Comparison</div>
+  <h2>功能对比矩阵</h2>
+  <p>横向对比 Sensend 与三类竞品在关键维度上的能力覆盖。</p>
+
+  <div class="feat-matrix-wrap">
+    <table class="feat-matrix">
+      <thead>
+        <tr>
+          <th>能力维度</th>
+          <th>Flomo</th>
+          <th>Notion</th>
+          <th>Obsidian</th>
+          <th>PopClip</th>
+          <th>Web Clipper</th>
+          <th class="sensend-col" style="color:var(--green)">Sensend</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>全局快捷键悬浮唤起</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="partial">选中文本</td>
+          <td class="no">—</td>
+          <td class="sensend-col yes">✓ 原生</td>
+        </tr>
+        <tr>
+          <td>富文本编辑（TipTap）</td>
+          <td class="no">纯文本</td>
+          <td class="yes">✓</td>
+          <td class="partial">Markdown</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="sensend-col yes">✓</td>
+        </tr>
+        <tr>
+          <td>@平台 mention 分发</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="partial">扩展发送</td>
+          <td class="yes">✓ 剪藏</td>
+          <td class="sensend-col yes">✓ 原生</td>
+        </tr>
+        <tr>
+          <td>本地数据优先</td>
+          <td class="no">云端</td>
+          <td class="no">云端</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓</td>
+          <td class="no">—</td>
+          <td class="sensend-col yes">✓ note.md</td>
+        </tr>
+        <tr>
+          <td>超轻量（&lt;10MB）</td>
+          <td class="no">124MB</td>
+          <td class="no">100MB+</td>
+          <td class="no">80MB+</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓ 扩展</td>
+          <td class="sensend-col yes">✓ Tauri</td>
+        </tr>
+        <tr>
+          <td>Notion 分发</td>
+          <td class="no">—</td>
+          <td class="no">自身</td>
+          <td class="no">—</td>
+          <td class="partial">扩展</td>
+          <td class="yes">✓</td>
+          <td class="sensend-col yes">✓ 适配器</td>
+        </tr>
+        <tr>
+          <td>飞书 分发</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="sensend-col yes">✓ 适配器</td>
+        </tr>
+        <tr>
+          <td>FlowUs 分发</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="yes">✓</td>
+          <td class="sensend-col yes">✓ 适配器</td>
+        </tr>
+        <tr>
+          <td>本地 .md 文件</td>
+          <td class="no">—</td>
+          <td class="no">专有格式</td>
+          <td class="yes">✓</td>
+          <td class="no">—</td>
+          <td class="no">—</td>
+          <td class="sensend-col yes">✓</td>
+        </tr>
+        <tr>
+          <td>跨平台（Win+Mac）</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓</td>
+          <td class="yes">✓</td>
+          <td class="no">macOS</td>
+          <td class="yes">✓</td>
+          <td class="sensend-col partial">Win优先(Tauri可跨)</td>
+        </tr>
+        <tr>
+          <td>AI 能力</td>
+          <td class="yes">✓ 洞察</td>
+          <td class="yes">✓ Agent</td>
+          <td class="partial">插件</td>
+          <td class="no">—</td>
+          <td class="partial">摘要</td>
+          <td class="sensend-col no">— 待补</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Positioning Map -->
+<section class="section" id="positioning">
+  <div class="section-tag">06 / Positioning</div>
+  <h2>差异化定位图</h2>
+  <p>横轴：轻量 ↔ 重量级；纵轴：单一存储 ↔ 多平台分发能力。Sensend 占据「轻量+多平台分发」的空白象限。</p>
+
+  <div class="pos-map-wrap">
+    <div class="pos-map">
+      <div class="pos-map-axis-y">多平台分发能力 →</div>
+      <div class="pos-map-axis-x">← 轻量 · 重量级 →</div>
+      <div class="pos-map-label-tl">轻量 + 单一存储</div>
+      <div class="pos-map-label-tr">重量级 + 分发能力</div>
+      <div class="pos-map-label-bl">极简 + 无分发</div>
+      <div class="pos-map-label-br">重量级 + 无分发</div>
+
+      <!-- Dots positioned by approximate mapping -->
+      <div class="pos-dot" style="left:15%;top:80%;background:var(--text-dim)" data-label="Sticky Notes"></div>
+      <div class="pos-dot" style="left:12%;top:35%;background:var(--yellow)" data-label="Tot"></div>
+      <div class="pos-dot" style="left:25%;top:20%;background:#ff6b9d" data-label="Flomo"></div>
+      <div class="pos-dot" style="left:30%;top:75%;background:var(--orange)" data-label="小黄条"></div>
+      <div class="pos-dot" style="left:20%;top:55%;background:var(--accent)" data-label="PopClip"></div>
+      <div class="pos-dot" style="left:35%;top:45%;background:var(--accent-2)" data-label="Raycast"></div>
+      <div class="pos-dot" style="left:28%;top:15%;background:var(--green)" data-label="Web Clipper"></div>
+      <div class="pos-dot" style="left:75%;top:82%;background:var(--accent-2)" data-label="Obsidian"></div>
+      <div class="pos-dot" style="left:82%;top:88%;background:#ff6b9d" data-label="Logseq"></div>
+      <div class="pos-dot" style="left:80%;top:35%;background:#ff6b9d" data-label="Notion"></div>
+
+      <!-- Sensend - unique position -->
+      <div class="pos-dot sensend" style="left:22%;top:12%;background:var(--green)" data-label="Sensend"></div>
+    </div>
+    <p style="text-align:center;margin-top:36px;font-size:13px;color:var(--text-dim)">
+      Sensend 独占「轻量化 + 多平台原生分发」象限，最近邻竞品 Flomo（轻量但无分发）和 Web Clipper（有分发但非笔记工具）都无法同时覆盖两个维度。
+    </p>
+  </div>
+</section>
+
+<!-- SWOT -->
+<section class="section" id="swot">
+  <div class="section-tag">07 / SWOT Analysis</div>
+  <h2>Sensend SWOT 分析</h2>
+
+  <div class="swot-grid">
+    <div class="swot-box swot-s">
+      <h4>💪 Strengths · 优势</h4>
+      <ul>
+        <li><strong>悬浮唤起极速记录</strong>：Alt+Shift+F 全局热键，0.5秒内进入编辑，无需打开App</li>
+        <li><strong>@平台 mention 原生分发</strong>：一条笔记写完 @Notion / @飞书 / @FlowUs 直达，无竞品能做到</li>
+        <li><strong>Tauri 轻量架构</strong>：包体积&lt;10MB、内存&lt;120MB，碾压 Electron 类竞品</li>
+        <li><strong>富文本编辑</strong>：TipTap 支持列表/代码块/表格等，比 Flomo 纯文本更强</li>
+        <li><strong>本地优先 + 按需分发</strong>：数据存 note.md，用户掌控，不依赖云端</li>
+        <li><strong>跨平台潜力</strong>：Tauri 原生支持 Win/Mac/Linux，架构已铺好</li>
+      </ul>
+    </div>
+
+    <div class="swot-box swot-w">
+      <h4>⚠️ Weaknesses · 劣势</h4>
+      <ul>
+        <li><strong>仅 Windows</strong>：当前仅 Windows 可用，Mac/Linux 用户无法使用</li>
+        <li><strong>无移动端</strong>：缺乏移动端入口，无法覆盖碎片化移动记录场景</li>
+        <li><strong>缺乏 AI 能力</strong>：Flomo 已有 AI 洞察/相关笔记，Sensend 尚无 AI 功能</li>
+        <li><strong>无回顾/发现机制</strong>：Flomo 有每日回顾、热力图，Sensend 记完即走缺乏回顾</li>
+        <li><strong>知名度低</strong>：用户基数小，社区生态空白，缺乏内容运营</li>
+        <li><strong>分发平台有限</strong>：当前仅 4 个适配器，缺少 Bear/Notion AI/语雀等</li>
+      </ul>
+    </div>
+
+    <div class="swot-box swot-o">
+      <h4>🎯 Opportunities · 机会</h4>
+      <ul>
+        <li><strong>多平台工作流需求增长</strong>：用户同时用 Notion+飞书+本地笔记的趋势上升，分发需求真实</li>
+        <li><strong>Tauri 生态崛起</strong>：2025-2026 Tauri 成为轻量桌面首选框架，技术趋势利好</li>
+        <li><strong>AI 笔记市场已教育</strong>：Flomo/Notion AI 完成用户教育，轻量+AI 分发仍有空间</li>
+        <li><strong>知识工作者群体扩大</strong>：远程办公/自媒体/独立开发者群体对快速记录工具需求旺盛</li>
+        <li><strong>竞品盲区明确</strong>：Flomo 不做桌面悬浮，Notion 不做轻量，Web Clipper 不做编辑</li>
+        <li><strong>开源社区红利</strong>：Tauri/Vue 开发者社区活跃，有利于获客和贡献</li>
+      </ul>
+    </div>
+
+    <div class="swot-box swot-t">
+      <h4>🔥 Threats · 威胁</h4>
+      <ul>
+        <li><strong>Flomo 下沉桌面</strong>：Flomo 可能推出桌面悬浮/全局快捷键功能，直接入侵 Sensend 赛道</li>
+        <li><strong>Notion Quick Note 扩展</strong>：Notion 已有 Quick Note，可能增加全局热键和分发</li>
+        <li><strong>Raycast Windows 扩展</strong>：Raycast 2025 年扩展 Windows，可能增加笔记分发扩展</li>
+        <li><strong>大厂笔记产品加码快捷入口</strong>：飞书/语雀/钉钉可能增加桌面悬浮快捷记录</li>
+        <li><strong>系统级集成竞争</strong>：Windows Copilot / macOS Spotlight 可能增加快速记录+分发</li>
+        <li><strong>用户习惯壁垒</strong>：Flomo 百万用户已形成习惯，迁移成本高</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Suggestions -->
+<section class="section" id="suggestions">
+  <div class="section-tag">08 / Strategic Recommendations</div>
+  <h2>产品发展建议</h2>
+  <p>基于调研结果，提出 Sensend 的功能优先级、目标用户聚焦和增长策略建议。</p>
+
+  <div class="sugg-card">
+    <div class="sugg-num">01</div>
+    <div class="sugg-content">
+      <h4>夯实核心差异：@平台分发体验做到极致</h4>
+      <p>当前 4 个适配器（Notion/FlowUs/飞书/本地.md）是 Sensend 最大的差异化壁垒。优先打磨分发体验：@mention 智能补全、分发状态反馈、失败重试、批量分发。再扩展 Bear/语雀/Obsidian/思源等平台，扩大护城河。这是竞品最难复制的部分。</p>
+      <span class="priority priority-p0">P0 · 核心壁垒</span>
+    </div>
+  </div>
+
+  <div class="sugg-card">
+    <div class="sugg-num">02</div>
+    <div class="sugg-content">
+      <h4>引入轻量 AI：记录后自动摘要 + 标签推荐</h4>
+      <p>Flomo 的 AI 洞察是用户付费的核心驱动力。Sensend 不需要做到 AI 洞察级别，但可以做「写完后 AI 自动推荐标签/标题/目标平台」——用户写了一条笔记，AI 建议「这条适合发到 @Notion 工作区，标签 #产品灵感」。低成本高感知。</p>
+      <span class="priority priority-p1">P1 · 差异化加分</span>
+    </div>
+  </div>
+
+  <div class="sugg-card">
+    <div class="sugg-num">03</div>
+    <div class="sugg-content">
+      <h4>增加回顾机制：每日卡片推送 + 记录热力图</h4>
+      <p>Flomo 的「每日回顾」是留存利器——用户记的笔记如果不回顾就等于白记。Sensend 可以做轻量版：系统通知推送昨日笔记、周度记录热力图、@平台分发历史统计。让用户感受到「记的东西有用」，提升留存。</p>
+      <span class="priority priority-p1">P1 · 留存关键</span>
+    </div>
+  </div>
+
+  <div class="sugg-card">
+    <div class="sugg-num">04</div>
+    <div class="sugg-content">
+      <h4>聚焦目标用户：多平台知识工作者</h4>
+      <p>Sensend 的核心用户画像清晰：同时使用 2+ 笔记/协作平台的知识工作者（产品经理、独立开发者、自媒体人、咨询顾问）。他们痛点明确——「想到一条要记的，但不想开 Notion 等它加载，也不确定该记到哪」。精准触达这类用户，而非泛泛面向所有笔记用户。</p>
+      <span class="priority priority-p0">P0 · 定位锚定</span>
+    </div>
+  </div>
+
+  <div class="sugg-card">
+    <div class="sugg-num">05</div>
+    <div class="sugg-content">
+      <h4>跨平台扩展：macOS 版本优先级提升</h4>
+      <p>Tauri 架构已原生支持 macOS，且 Mac 用户对效率工具付费意愿更高（PopClip/Alfred/Tot 都在 Mac 生态）。macOS 版本可以打开更大的市场和付费空间。Windows 先站稳，macOS 紧跟，形成双平台覆盖。</p>
+      <span class="priority priority-p1">P1 · 市场扩展</span>
+    </div>
+  </div>
+
+  <div class="sugg-card">
+    <div class="sugg-num">06</div>
+    <div class="sugg-content">
+      <h4>增长策略：开源社区 + 场景化内容</h4>
+      <p>Sensend 的 Tauri+Vue3 技术栈天然适合开源社区传播。建议核心开源、云同步/AI 等增值收费。内容运营聚焦「多平台知识管理工作流」场景，输出「Notion+飞书双平台用户如何用 Sensend 做快速分发」等场景化内容，精准获客。</p>
+      <span class="priority priority-p2">P2 · 增长飞轮</span>
+    </div>
+  </div>
+
+</section>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  Sensend Market Research Report · 2026.08.19<br>
+  数据来源：App Store / 各产品官网 / 知乎 / 少数派 / 什么值得买 / GitHub / 百度搜索<br>
+  本报告基于 2025-2026 年公开信息整理，仅供 Sensend 项目内部参考
+</div>
+
+</body>
+</html>

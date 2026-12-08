@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>sensend 目标选择弹窗 · 排版改进对比稿</title>
+<style>
+  :root {
+    --accent: #2CAF68;
+    --accent-light: rgba(44, 175, 104, 0.12);
+    --fg: #1f2328;
+    --fg-secondary: #57606a;
+    --muted: #8b949e;
+    --border: rgba(0,0,0,0.08);
+    --bg: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    background: #f3f4f6;
+    padding: 32px;
+    color: var(--fg);
+  }
+  h1 { font-size: 18px; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: var(--fg-secondary); margin-bottom: 28px; }
+  .panels { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .panel { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 300px; }
+  .panel.recommend { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 10px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; }
+  .panel-desc { font-size: 12px; color: var(--fg-secondary); margin-bottom: 16px; line-height: 1.6; }
+  .stage { position: relative; height: 250px; background: #fafbfc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+
+  /* ═══ 弹窗（向上打开）═══ */
+  .menu {
+    position: absolute; left: 10px; top: 6px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px; box-shadow: 0 8px 24px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.05);
+    z-index: 2;
+  }
+  .menu.current { left: 50%; transform: translateX(-50%); min-width: 190px; }
+
+  /* ── 现状行 ── */
+  .row-old {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px; font-size: 12px; white-space: nowrap;
+  }
+  .row-old .n { font-weight: 600; }
+  .row-old .dash { color: var(--muted); }
+  .row-old .t { color: var(--muted); font-weight: 500; }
+
+  /* ── 方案 A 行 ── */
+  .row-a {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; font-size: 12.5px; white-space: nowrap;
+    cursor: pointer;
+  }
+  .row-a:hover { background: #f2f4f6; }
+  .row-a .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .row-a .t { margin-left: auto; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .row-a.active { background: var(--accent-light); }
+  .row-a.active .t { color: var(--accent); font-weight: 600; }
+  .ico {
+    width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+  }
+  .ico.flowus { background: #2CAF68; }
+  .ico.lark   { background: #3370ff; }
+  .ico.local  { background: #94a3b8; }
+
+  /* ── 方案 B 行 ── */
+  .row-b {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 6px; font-size: 12.5px; white-space: nowrap;
+  }
+  .row-b:hover { background: #f2f4f6; }
+  .row-b .n { font-weight: 600; }
+  .row-b .tag {
+    margin-left: auto; font-size: 10px; font-weight: 600;
+    border-radius: 999px; padding: 2px 8px; flex-shrink: 0;
+  }
+  .tag.flowus { color: #1d8a4d; background: rgba(44,175,104,0.12); }
+  .tag.lark   { color: #2b5fd9; background: rgba(51,112,255,0.10); }
+  .tag.local  { color: #64748b; background: rgba(100,116,139,0.10); }
+
+  /* ═══ 底栏胶囊 ═══ */
+  .footer {
+    position: absolute; left: 10px; right: 10px; bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border-top: 1px solid var(--border); padding-top: 10px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12px; font-weight: 500; color: var(--accent);
+    background: #f0f2f4; border: 1px solid var(--border);
+    border-radius: 7px; padding: 4px 8px;
+  }
+  .pill .chev { color: var(--muted); font-size: 10px; }
+  .footer .right { font-size: 12px; color: var(--fg-secondary); }
+
+  .anno { font-size: 11.5px; color: #c2410c; margin-top: 12px; line-height: 1.7; }
+  .anno.ok { color: #1d8a4d; }
+</style>
+</head>
+<body>
+  <h1>sensend 目标选择弹窗 · 排版改进对比稿</h1>
+  <p class="sub">同一组数据（7 个目标：4 FlowUs / 2 本地文件夹 / 1 飞书），三种排法。仅示意，未改任何项目代码。</p>
+
+  <div class="panels">
+
+    <!-- 现状 -->
+    <div class="panel">
+      <div class="panel-title">现状</div>
+      <p class="panel-desc">名字+来源行内混排，"—" 位置参差；无图标无选中态。</p>
+      <div class="stage">
+        <div class="menu current">
+          <div class="row-old"><span class="n">skill技能库</span><span class="dash">—</span><span class="t">FlowUs</span></div>
+          <div class="row-old"><span class="n">桌面notes</span><span class="dash">—</span><span class="t">本地文件夹</span></div>
+          <div class="row-old"><span class="n">我的摘录</span><span class="dash">—</span><span class="t">本地文件夹</span></div>
+          <div class="row-old"><span class="n">sendend操作说明</span><span class="dash">—</span><span class="t">飞书</span></div>
+          <div class="row-old"><span class="n">编码术语</span><span class="dash">—</span><span class="t">FlowUs</span></div>
+          <div class="row-old"><span class="n">自媒体文章</span><span class="dash">—</span><span class="t">FlowUs</span></div>
+          <div class="row-old"><span class="n">sensend开发</span><span class="dash">—</span><span class="t">FlowUs</span></div>
+        </div>
+        <div class="footer">
+          <span class="pill">@自媒体文章-FlowUs <span class="chev">▲</span></span>
+          <span class="right">128 字</span>
+        </div>
+      </div>
+      <p class="anno">✗ 每行破折号高低不齐，扫读没有锚点<br>✗ 看不出当前正在用哪个目标<br>✗ 行距偏紧，弹窗显得挤</p>
+    </div>
+
+    <!-- 方案 A -->
+    <div class="panel recommend">
+      <div class="panel-title">方案 A：图标 + 右对齐来源 + 选中态 <span class="badge">推荐</span></div>
+      <p class="panel-desc">每行 = 彩色小图标锚点 + 名字；来源统一右对齐小灰字；当前目标整行淡绿底。信息不变，只修「扫读、识别、选中」三个粗糙根源。</p>
+      <div class="stage">
+        <div class="menu" style="min-width: 210px;">
+          <div class="row-a"><span class="ico flowus">F</span><span class="n">skill技能库</span><span class="t">FlowUs</span></div>
+          <div class="row-a"><span class="ico local">📁</span><span class="n">桌面notes</span><span class="t">本地文件夹</span></div>
+          <div class="row-a"><span class="ico local">📁</span><span class="n">我的摘录</span><span class="t">本地文件夹</span></div>
+          <div class="row-a"><span class="ico lark">飞</span><span class="n">sensend操作说明</span><span class="t">飞书</span></div>
+          <div class="row-a"><span class="ico flowus">F</span><span class="n">编码术语</span><span class="t">FlowUs</span></div>
+          <div class="row-a active"><span class="ico flowus">F</span><span class="n">自媒体文章</span><span class="t">FlowUs ✓</span></div>
+          <div class="row-a"><span class="ico flowus">F</span><span class="n">sensend开发</span><span class="t">FlowUs</span></div>
+        </div>
+        <div class="footer">
+          <span class="pill">@自媒体文章-FlowUs <span class="chev">▲</span></span>
+          <span class="right">128 字</span>
+        </div>
+      </div>
+      <p class="anno ok">✓ 图标定锚点，来源右对齐一条竖线扫完<br>✓ 正在用的目标一眼可见（淡绿底+✓）<br>✓ 行距放宽到 6px，弹窗不再挤</p>
+    </div>
+
+    <!-- 方案 B -->
+    <div class="panel">
+      <div class="panel-title">方案 B：来源变彩色小标签</div>
+      <p class="panel-desc">来源做成彩色胶囊 tag，更活泼、平台感更强。但弹窗小、tag 多了显吵，配色还要跟三套主题（亮/暗/tech）各配一遍。</p>
+      <div class="stage">
+        <div class="menu" style="min-width: 210px;">
+          <div class="row-b"><span class="n">skill技能库</span><span class="tag flowus">FlowUs</span></div>
+          <div class="row-b"><span class="n">桌面notes</span><span class="tag local">本地文件夹</span></div>
+          <div class="row-b"><span class="n">我的摘录</span><span class="tag local">本地文件夹</span></div>
+          <div class="row-b"><span class="n">sensend操作说明</span><span class="tag lark">飞书</span></div>
+          <div class="row-b"><span class="n">编码术语</span><span class="tag flowus">FlowUs</span></div>
+          <div class="row-b" style="background:var(--accent-light)"><span class="n">自媒体文章</span><span class="tag flowus">FlowUs ✓</span></div>
+          <div class="row-b"><span class="n">sensend开发</span><span class="tag flowus">FlowUs</span></div>
+        </div>
+        <div class="footer">
+          <span class="pill">@自媒体文章-FlowUs <span class="chev">▲</span></span>
+          <span class="right">128 字</span>
+        </div>
+      </div>
+      <p class="anno">± 好看，但 7 行里 5 个绿 tag，重复色块多<br>± 主题适配成本高（三套主题 × 多平台）</p>
+    </div>
+
+  </div>
+</body>
+</html>

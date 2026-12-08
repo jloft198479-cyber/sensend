@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Sensend 编辑排版规范建议 · 2026-11-17</title>
+<style>
+  :root {
+    --ink: #1a1f24;
+    --ink-2: #444f5a;
+    --muted: #5f6973;
+    --line: rgba(20, 30, 40, 0.12);
+    --page: #eef2f5;
+    --card: #ffffff;
+    --accent: #2f6f8f;
+    --good: #2a7d5f;
+    --warn: #a8622a;
+    --editor: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', Georgia, serif;
+    --ui: 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 72px;
+    background: var(--page); color: var(--ink);
+    font-family: var(--ui); font-size: 14px; line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 26px; }
+  h2 { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 30px 0 10px; letter-spacing: 0.04em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  code, .mono { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px; background: rgba(20,30,40,0.06); padding: 1px 5px; border-radius: 3px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--ink-2); font-size: 11.5px; letter-spacing: 0.03em; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td.n { font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+  .now { color: var(--warn); font-weight: 600; }
+  .rec { color: var(--good); font-weight: 600; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+  .tag.ok { background: rgba(42,125,95,0.1); color: var(--good); }
+  .tag.no { background: rgba(168,98,42,0.12); color: var(--warn); }
+  .tag.mid { background: rgba(47,111,143,0.1); color: var(--accent); }
+
+  /* 审查结论小卡 */
+  .verdict-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .verdict-row:last-child { border-bottom: none; }
+  .verdict-row .k { width: 22px; flex: none; font-weight: 700; }
+  .ok-mark { color: var(--good); }
+  .no-mark { color: var(--warn); }
+
+  /* ── 样本对照 ── */
+  .pair { display: flex; flex-direction: column; gap: 18px; }
+  .sample-block { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .sample-head {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 16px; background: #f6f8fa; border-bottom: 1px solid var(--line);
+    font-size: 12px; color: var(--ink-2);
+  }
+  .sample-head .ttl { font-weight: 700; color: var(--ink); font-size: 12.5px; }
+  .sample-head .spec { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sample-head .badge { margin-left: auto; }
+  .stage { padding: 26px 28px; }
+  .prose { width: 364px; max-width: 100%; font-family: var(--editor); color: var(--ink); }
+  .prose p { margin: 0; }
+  .prose h1, .prose h2 { border: 0; padding: 0; }
+  .prose ul, .prose ol { margin: 0; padding: 0 0 0 1.5em; }
+  .prose li { margin: 0.3em 0; }
+
+  /* 现状 = 16 / 1.9 / 0.6em */
+  .s-now { font-size: 16px; line-height: 1.9; }
+  .s-now p + p, .s-now > ul, .s-now > ol { margin-top: 0.6em; }
+  .s-now h1 { font-size: 1.6em; line-height: 1.35; margin: 1em 0 0.35em; font-weight: 700; border-left: 3px solid #2f6f8f; padding-left: 10px; }
+  .s-now > *:first-child { margin-top: 0; }
+
+  /* 建议 = 16 / 1.7 / 0.9em */
+  .s-rec { font-size: 16px; line-height: 1.7; }
+  .s-rec p + p, .s-rec > ul, .s-rec > ol { margin-top: 0.9em; }
+  .s-rec h1 { font-size: 1.6em; line-height: 1.35; margin: 1.4em 0 0.4em; font-weight: 700; border-left: 3px solid #2f6f8f; padding-left: 10px; }
+  .s-rec > *:first-child { margin-top: 0; }
+
+  .ratio { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .ratio b { color: var(--ink-2); }
+
+  .foot { margin-top: 26px; }
+  .foot ol { margin: 8px 0 0; padding-left: 20px; }
+  .foot li { margin: 7px 0; }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>一、zcode 本轮修复审查</h1>
+  <p class="sub">范围 <span class="mono">bb096e0 → a768458</span>（三个提交）。门禁、类型检查我全部重跑过，结果在文末。</p>
+
+  <div class="card">
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>键鼠双高亮</b> — 已修。加了 <code>@mousemove</code> / <code>@focus</code>，选中行补内描边，回车执行的就是看得见的那条。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>弹层几何写死 120</b> — 已修。手写翻转判定删掉，交给 tippy 内置 flip；<code>max-height</code> 走 <code>--menu-row-h × --mention-max-rows</code> 同一套 token，超出滚动。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>同一事实写两遍</b> — 已修。<code>TABLE_INIT</code> 单一真源，hint 文案由它拼。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>类型双份 / any 满天飞</b> — 已修。改为 <code>import type SlashCommandItem</code>，<code>run</code> / <code>when</code> 换成 <code>Editor</code>。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>待办样式留在 App.vue</b> — 已修。整段搬进 <code>editor.css</code>，选择器收进 <code>.editor-wrapper</code>，<code>var(--lh-editor, 1.9)</code> 的兜底值删了。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>16px 绕过门禁 / 文档漏记</b> — 已修。白名单加 16px 并注明「内容字阶不占界面槽位」；CODE-WIKI 补了 <code>SlashList.vue</code> / <code>useSlashCommand.ts</code>；我的 Esc 误判也被核实并归档了。</span></div>
+    <div class="verdict-row"><span class="k no-mark">!</span><span><b>新漏一项：加了滚动，没加滚动跟随。</b> <code>SlashList</code> 现在 10 条命令、限高 8 行，必然要滚；但按 ↓ 走到第 9、10 条时，高亮行已经滚出可视区 —— <b>看不见自己选中哪条，回车却会执行它</b>。<code>InstanceMenu</code> 里现成有 <code>scrollSelectedIntoView</code>（<code>watch(selectedIndex)</code> + <code>onMounted</code>），这里没跟。CODE-WIKI 里却写着「ZC-07 同配方」，实际上只抄了一半。</span></div>
+    <div class="verdict-row"><span class="k no-mark">!</span><span><b>两处小不一致（不影响功能）</b>：① 滚动容器用 <code>padding: var(--menu-pad-y)</code> 全边，滚起来首尾行会贴边框 —— <code>InstanceMenu</code> 专门用 sticky 占位条解决过（<code>e1eac6b</code>「@列表滚动留白」）；② 缺 <code>::-webkit-scrollbar</code> 定制，会出现默认粗滚动条，和 @ 列表两个样。</span></div>
+    <div class="verdict-row"><span class="k ok-mark">✓</span><span><b>做得对的一处</b>：<code>--mention-max-rows</code> 被斜杠复用，但语义从「@ 列表」扩成了「弹层通用」。zcode 在注释里写清了来源 —— 这比偷偷复制一份常量强，后续改名 <code>--menu-max-rows</code> 即可。</span></div>
+  </div>
+
+  <h2>二、正文排版：放在行业尺子上量一遍</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>参数</th><th>行业通行区间</th><th>常见参考</th><th>现在</th><th>建议</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>正文字号</td>
+          <td class="n">15–18px<br><span style="font-size:11px">写作器偏 16–18</span></td>
+          <td class="n">Notion 16 / Obsidian 16 / Bear 16–17 / 飞书 15</td>
+          <td class="n now">16px</td>
+          <td class="n rec">16px 保持</td>
+        </tr>
+        <tr>
+          <td>行高</td>
+          <td class="n">西文 1.4–1.6<br>中文 1.6–1.8</td>
+          <td class="n">Notion 1.5 / Obsidian 1.5 / 飞书约 1.75</td>
+          <td class="n now">1.90</td>
+          <td class="n rec">1.70</td>
+        </tr>
+        <tr>
+          <td>每行字数<br><span style="font-size:11px">（版心决定）</span></td>
+          <td class="n">窄栏 20–26<br>宽栏 30–40</td>
+          <td class="n">中文排版通行口径</td>
+          <td class="n now">约 22.7 字</td>
+          <td class="n rec">不动<br><span style="font-size:11px">（属窄栏，合规）</span></td>
+        </tr>
+        <tr>
+          <td>段间距<br><span style="font-size:11px">（÷行盒 = 段落感）</span></td>
+          <td class="n">行盒的 0.5–0.75 倍</td>
+          <td class="n">印刷「半行间隔」传统；Notion 块间距≈半行</td>
+          <td class="n now">0.6em → <b>0.32 倍</b></td>
+          <td class="n rec">0.9em → <b>0.53 倍</b></td>
+        </tr>
+        <tr>
+          <td>标题上间距</td>
+          <td class="n">段距的 1.5–2 倍</td>
+          <td class="n">层级靠留白立，不靠字号</td>
+          <td class="n now">1em ≈ 16px</td>
+          <td class="n rec">1.4em ≈ 22px</td>
+        </tr>
+        <tr>
+          <td>列表缩进 / 项间距</td>
+          <td class="n">1.5–2em / 0.2–0.3em</td>
+          <td class="n">通行</td>
+          <td class="n now">1.5em / 0.3em</td>
+          <td class="n rec">保持</td>
+        </tr>
+        <tr>
+          <td>首行缩进</td>
+          <td class="n">笔记类无 / 文书类 2em</td>
+          <td class="n">Notion、Obsidian、Bear 均无</td>
+          <td class="n now">无</td>
+          <td class="n rec">保持</td>
+        </tr>
+        <tr>
+          <td>正文色对比度</td>
+          <td class="n">长文 10–13:1</td>
+          <td class="n">WCAG 只管下限 4.5；更高是印刷经验</td>
+          <td class="n now">15.5:1<br><span style="font-size:11px">#1a1f24</span></td>
+          <td class="n rec">可选 13:1<br><span style="font-size:11px">#232a31</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="hint">「行业通行区间」是经验口径，不是标准条款；各产品默认值会随版本微调，看区间就行，别当精确值用。</p>
+  </div>
+
+  <h2>三、把差别摆在一起看（同一段字，真实版心 364px）</h2>
+  <div class="pair">
+
+    <div class="sample-block">
+      <div class="sample-head">
+        <span class="ttl">现在的样子</span>
+        <span class="spec">16px / 行高 1.9 / 段距 0.6em</span>
+        <span class="badge tag no">行盒 30.4px · 段距 9.6px · 段距只有行盒的 0.32</span>
+      </div>
+      <div class="stage">
+        <div class="prose s-now">
+          <h1>今天的会要定三件事</h1>
+          <p>先把结论说在前面：这次不是字体换了，是字号涨了 1px，而所有以 em 计的间距都跟着它一起放大。版心宽度没变，于是每行能放的字少了。</p>
+          <p>行与行的距离涨得比段与段多，段落的「分界感」就被稀释了 —— 读起来像一大段连续的流水，找不到段落在哪断。</p>
+          <ul>
+            <li>第一件事：确认字号，别再反复</li>
+            <li>第二件事：行高与段距配对</li>
+            <li>第三件事：窄窗断点有个坑</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stage" style="padding-top:0">
+        <p class="ratio">读感：<b>行与行很松，段与段却黏在一起</b>。眼睛靠行距滑行，但找不到"这里换段了"的信号。</p>
+      </div>
+    </div>
+
+    <div class="sample-block">
+      <div class="sample-head">
+        <span class="ttl">建议的样子</span>
+        <span class="spec">16px / 行高 1.7 / 段距 0.9em</span>
+        <span class="badge tag ok">行盒 27.2px · 段距 14.4px · 段距是行盒的 0.53</span>
+      </div>
+      <div class="stage">
+        <div class="prose s-rec">
+          <h1>今天的会要定三件事</h1>
+          <p>先把结论说在前面：这次不是字体换了，是字号涨了 1px，而所有以 em 计的间距都跟着它一起放大。版心宽度没变，于是每行能放的字少了。</p>
+          <p>行与行的距离涨得比段与段多，段落的「分界感」就被稀释了 —— 读起来像一大段连续的流水，找不到段落在哪断。</p>
+          <ul>
+            <li>第一件事：确认字号，别再反复</li>
+            <li>第二件事：行高与段距配对</li>
+            <li>第三件事：窄窗断点有个坑</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stage" style="padding-top:0">
+        <p class="ratio">读感：<b>行紧了半档，段落之间有了半个空行</b>。同一屏能多读两行，段落自己会"站出来"。</p>
+      </div>
+    </div>
+
+  </div>
+
+  <h2>四、为什么是这两个数，不是拍脑袋</h2>
+  <div class="card">
+    <p style="margin:0 0 10px"><b>① 行高要跟行宽联动。</b>版心 364px，每行只有 22 个字，属于窄栏。窄栏眼睛回扫距离短，行距可以收；行距 1.9 是给宽栏（每行 35–40 字）准备的，用在 22 字的窄栏里就是白松 —— 一屏少看两行，还容易觉得"字在飘"。写作类窄栏产品（Bear、iA Writer）普遍在 1.5–1.7。</p>
+    <p style="margin:0 0 10px"><b>② 段落靠"半行空白"分级，不靠缩进。</b>印刷里的老规矩：段与段之间留半个行盒的空。现在的段距 9.6px ÷ 行盒 30.4px = 0.32，只有三分之一个行，肉眼读起来跟"换行"没区别 —— 这就是你说的"间距找不到感觉"，不是行距不对，是<b>层级没建立</b>。改成 0.9em 后是 0.53，正好半个行。</p>
+    <p style="margin:0 0 10px"><b>③ 字号 16 可以留。</b>16px 在中文正文里是舒适档，问题不在它。真要更紧凑，往下第一档是行高 1.65，而不是把字号退回 15。</p>
+    <p style="margin:0"><b>④ 标题靠上方留白拉开。</b>h1 现在上边距 1em（16px），跟段距几乎一样 —— 章节标题和普通段落挤在同一层。抬到 1.4em 后，章、段、行三级就分开了。</p>
+  </div>
+
+  <h2>五、落地清单（只动这几个数）</h2>
+  <div class="card foot">
+    <ol>
+      <li><code>src/styles/editor.css</code> → <code>--lh-editor: 1.9</code> 改 <code>1.7</code></li>
+      <li><code>src/styles/editor.css</code> → <code>.tiptap &gt; * + * { margin-top: 0.6em }</code> 改 <code>0.9em</code></li>
+      <li><code>src/styles/editor.css</code> → 标题 <code>margin-top: 1em</code> 改 <code>1.4em</code></li>
+      <li>（可选）<code>src/App.vue</code> → <code>.editor-wrapper</code> 左右 padding <code>--space-28</code> 改 <code>--space-24</code>：版心 364→372，每行多半个字，顺带把 419 断点带来的跳变影响压小</li>
+      <li>（可选）正文色 <code>#1a1f24</code> 改 <code>#232a31</code>：对比度 15.5 → 约 13，长文不"压眼"；改的话七套主题必须一起过 <code>check-contrast</code></li>
+    </ol>
+    <p class="hint">前三条是"排版结构"，改完手感会立刻不同；后两条是"口味"，可以后置。全部改动不涉及组件、不涉及 Rust，一次提交即可。</p>
+  </div>
+
+  <h2>六、复核记录</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>项</th><th>命令</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>token 门禁</td><td class="mono">node scripts/check-tokens.mjs</td><td><span class="tag ok">✓ 通过</span></td></tr>
+        <tr><td>对比度门禁</td><td class="mono">node scripts/check-contrast.mjs</td><td><span class="tag ok">✓ 7 主题 × 40 变量全 PASS</span></td></tr>
+        <tr><td>类型检查</td><td class="mono">npx vue-tsc --noEmit</td><td><span class="tag ok">✓ 无输出</span></td></tr>
+        <tr><td>Rust 测试</td><td class="mono">run-tests.ps1</td><td><span class="tag mid">未跑</span>（本轮无 Rust 改动）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

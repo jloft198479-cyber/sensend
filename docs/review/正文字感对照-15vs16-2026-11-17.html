@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Sensend 正文字感对照 · 2026-11-17</title>
+<style>
+  :root {
+    --ink: #1a1f24;
+    --ink-2: #444f5a;
+    --muted: #5f6973;
+    --line: rgba(20, 30, 40, 0.12);
+    --page: #eef2f5;
+    --card: #ffffff;
+    --accent: #2f6f8f;
+    --warn: #a8622a;
+    --editor-font: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', Georgia, serif;
+    --ui-font: 'Microsoft YaHei UI', 'Microsoft YaHei', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 24px 64px;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--ui-font);
+    font-size: 14px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 19px; font-weight: 700; margin: 0 0 6px; letter-spacing: 0.01em; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 24px; }
+  h2 {
+    font-size: 13px; font-weight: 700; color: var(--ink-2);
+    margin: 28px 0 10px; letter-spacing: 0.04em;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px 20px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--ink-2); font-size: 12px; letter-spacing: 0.03em; }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+  .old { color: var(--warn); }
+  .now { color: var(--accent); font-weight: 600; }
+  .tag {
+    display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px;
+    background: rgba(47, 111, 143, 0.1); color: var(--accent); font-weight: 600;
+  }
+  .tag.w { background: rgba(168, 98, 42, 0.12); color: var(--warn); }
+
+  /* ── 控制条 ── */
+  .controls { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: flex-end; }
+  .ctl { display: flex; flex-direction: column; gap: 5px; }
+  .ctl label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; }
+  .ctl label b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 168px; accent-color: var(--accent); }
+  .presets { display: flex; gap: 8px; margin-left: auto; }
+  .presets button {
+    font: inherit; font-size: 12px; padding: 5px 11px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink-2);
+  }
+  .presets button:hover { background: rgba(20, 30, 40, 0.04); }
+  .presets button.on { border-color: var(--accent); color: var(--accent); background: rgba(47, 111, 143, 0.07); }
+
+  /* ── 样本区（模拟真实版心 364px）── */
+  .stage {
+    background: #ffffff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 32px 28px; margin-top: 14px;
+  }
+  .stage-meta {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted); margin: 0 0 14px;
+    padding-bottom: 10px; border-bottom: 1px dashed var(--line);
+  }
+  .stage-meta b { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  #sample {
+    font-family: var(--editor-font);
+    width: 364px;
+    max-width: 100%;
+    color: var(--ink);
+    transition: none;
+  }
+  #sample p { margin: 0; }
+  #sample p + p { margin-top: 0.6em; }        /* 段距：由脚本改为 var */
+  #sample h1 { font-size: 1.6em; font-weight: 700; line-height: 1.35; margin: 0 0 0.35em; border-left: 3px solid #2f6f8f; padding-left: 10px; }
+  #sample ul { padding: 0 0 0 1.5em; margin: 0.5em 0; }
+  #sample li { margin: 0.3em 0; }
+  #sample code { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 0.88em; background: #f1f4f6; padding: 0.15em 0.4em; border-radius: 3px; }
+
+  .verdict { margin-top: 26px; }
+  .verdict li { margin: 8px 0; }
+  .kbd { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 12px; background: rgba(20,30,40,0.06); padding: 1px 5px; border-radius: 3px; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>正文字感对照 · 你"之前的感觉"是哪一档</h1>
+  <p class="sub">拖动下面的三个滑块，指到你觉得对的为止 —— 那就是该写进 <code style="font-size:12px">editor.css</code> 的数字。</p>
+
+  <h2>一、先说结论：字体和页边距从来没动过</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>项目</th><th>v0.1.0 → 今早之前</th><th>现在</th><th>变化</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>字体栈</td>
+          <td class="num">Microsoft YaHei UI →</td>
+          <td class="num">Microsoft YaHei UI →</td>
+          <td><span class="tag">一个字没改</span></td>
+        </tr>
+        <tr>
+          <td>自定义字体文件</td>
+          <td class="num">无</td><td class="num">无</td>
+          <td><span class="tag">全历史 0 个 @font-face</span></td>
+        </tr>
+        <tr>
+          <td>页边距</td>
+          <td class="num">上下 32 / 左右 28</td>
+          <td class="num">上下 32 / 左右 28</td>
+          <td><span class="tag">没动</span></td>
+        </tr>
+        <tr>
+          <td>窗口宽</td>
+          <td class="num">420</td><td class="num">420</td>
+          <td><span class="tag">没动</span></td>
+        </tr>
+        <tr>
+          <td class="old">正文字号</td>
+          <td class="num old">15px</td>
+          <td class="num now">16px</td>
+          <td><span class="tag w">今早 07:03 改的</span></td>
+        </tr>
+        <tr>
+          <td class="old">行高</td>
+          <td class="num old">1.9 → 28.5px</td>
+          <td class="num now">1.9 → 30.4px</td>
+          <td><span class="tag w">被字号带大 +6.7%</span></td>
+        </tr>
+        <tr>
+          <td class="old">段间距</td>
+          <td class="num old">0.6em → 9px</td>
+          <td class="num now">0.6em → 9.6px</td>
+          <td><span class="tag w">同上，跟着放大</span></td>
+        </tr>
+        <tr>
+          <td class="old">列表项行高</td>
+          <td class="num old">1.7</td>
+          <td class="num now">继承 1.9</td>
+          <td><span class="tag w">今早顺手删掉的</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>二、真正的病根：字放大了，配套的三个数没跟着调</h2>
+  <div class="card">
+    <p style="margin:0 0 10px">版心宽度固定 364px（420 窗 − 左右各 28）。字从 15 涨到 16，每行能放的汉字就从 <b>24.2 个掉到 22.7 个</b> —— 同一段话多折一行，一屏能装的内容变少。</p>
+    <p style="margin:0 0 10px">同时行高从 28.5 涨到 <b>30.4</b>，而段间距只从 9 涨到 <b>9.6</b>。结果是：<b>行与行松了，段与段却还是黏的</b>，比例失衡 —— 这正是"说不上哪里不对，但就是散了"的经典症状。</p>
+    <p style="margin:0">一句话：不是字体丢了，是<b>四个数（字号 / 行高 / 段距 / 版心）没一起动</b>，只动了最大的那个。</p>
+  </div>
+
+  <h2>三、自己调，调到"就是它"为止</h2>
+  <div class="card">
+    <div class="controls">
+      <div class="ctl">
+        <label>正文字号 <b><span id="v-size">16</span>px</b></label>
+        <input id="s-size" type="range" min="14" max="18" step="0.5" value="16">
+      </div>
+      <div class="ctl">
+        <label>行高 <b><span id="v-lh">1.90</span></b></label>
+        <input id="s-lh" type="range" min="1.5" max="2.1" step="0.01" value="1.9">
+      </div>
+      <div class="ctl">
+        <label>段间距 <b><span id="v-pm">0.60</span>em</b></label>
+        <input id="s-pm" type="range" min="0.2" max="1.4" step="0.05" value="0.6">
+      </div>
+      <div class="presets">
+        <button data-preset="old">老样子 15/1.9/0.6</button>
+        <button data-preset="now" class="on">现在 16/1.9/0.6</button>
+        <button data-preset="rec">我建议 16/1.72/0.85</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-meta">
+        <span>版心 <b>364px</b>（真实尺寸）</span>
+        <span>每行约 <b id="m-cpl">22.7</b> 个汉字</span>
+        <span>行盒 <b id="m-lh">30.4</b>px</span>
+        <span>段距 <b id="m-pm">9.6</b>px</span>
+        <span>行/屏 <b id="m-lps">4.2</b>（可视高度按 126px 估）</span>
+      </div>
+
+      <div id="sample">
+        <h1>今天的会要定三件事</h1>
+        <p>先把结论说在前面：这次不是字体换了，是字号涨了 1px，而所有以 em 计的间距都跟着它一起放大。版心宽度没变，于是每行能放的字少了，读起来就觉得松。</p>
+        <p>具体到数字：正文 15px 时行盒 <code>28.5px</code>，16px 时是 <code>30.4px</code>；段间距从 9px 变成 9.6px。行与行的距离涨得比段与段多，段落的"分界感"就被稀释了。</p>
+        <ul>
+          <li>第一件事：确认字号，别再反复</li>
+          <li>第二件事：行高与段距配对，行高降、段距升</li>
+          <li>第三件事：窄窗断点 419px 有个坑，拖窄 1px 页边距就跳档</li>
+        </ul>
+        <p>如果按上面第三条走，页面会重新变"紧"一些 —— 但紧凑不等于拥挤，靠的是段落之间的呼吸，不是把行挤在一起。</p>
+      </div>
+    </div>
+    <p class="note">提示：三个按钮是「老样子 / 现在 / 我建议」。如果"老样子"一按下去就觉得"对，就是这个"，那病根就是字号；如果按老样子还是不对，那就是主题色（今早 03:35 墨白被重调过底色与墨色）。</p>
+  </div>
+
+  <h2>四、还有一个隐形雷：419px 断点</h2>
+  <div class="card">
+    <p style="margin:0 0 10px">代码里有一条 <span class="kbd">@media (max-width: 419px)</span>，命中后左右页边距从 <b>28 掉到 20</b>。而默认窗口正好是 <b>420</b> —— 也就是说你把窗口往左拖 <b>1 像素</b>，页边距就跳档，每行多塞半个字，整段落行位置全变。</p>
+    <p style="margin:0">这种"动一下就变样"的开关，最容易让人觉得"手感时好时坏、找不到之前的那个感觉"。要么把断点挪到 400 以下，要么让它平滑过渡。</p>
+  </div>
+
+  <div class="card verdict">
+    <p style="margin:0 0 8px"><b>三句话收口</b></p>
+    <ol style="margin:0; padding-left:20px">
+      <li>字体没换过，页边距没动过 —— 别往"字体出问题"上找。</li>
+      <li>今早 15→16px 是唯一改动的正文参数，它把行高、段距一起放大了 6.7%，但版心没变宽，所以"散了"。</li>
+      <li>上面调到满意后告诉我数字，我照那个值改 <code style="font-size:12px">editor.css</code> 的两个 token，不碰别的。</li>
+    </ol>
+  </div>
+
+</div>
+
+<script>
+  const s = { size: document.getElementById('s-size'), lh: document.getElementById('s-lh'), pm: document.getElementById('s-pm') };
+  const v = { size: document.getElementById('v-size'), lh: document.getElementById('v-lh'), pm: document.getElementById('v-pm') };
+  const m = { cpl: document.getElementById('m-cpl'), lh: document.getElementById('m-lh'), pm: document.getElementById('m-pm'), lps: document.getElementById('m-lps') };
+  const sample = document.getElementById('sample');
+  const VERSION_H = 126; // 粗略可视区高度，仅用于"每屏行数"的体感参考
+
+  function apply() {
+    const size = parseFloat(s.size.value);
+    const lh = parseFloat(s.lh.value);
+    const pm = parseFloat(s.pm.value);
+
+    sample.style.fontSize = size + 'px';
+    sample.style.lineHeight = lh;
+    sample.querySelectorAll('p').forEach(p => { p.style.lineHeight = lh; });
+    sample.querySelectorAll('p + p, ul').forEach(el => { el.style.marginTop = pm + 'em'; });
+
+    v.size.textContent = size;
+    v.lh.textContent = lh.toFixed(2);
+    v.pm.textContent = pm.toFixed(2);
+
+    const lineBox = size * lh;
+    m.cpl.textContent = (364 / size).toFixed(1);
+    m.lh.textContent = lineBox.toFixed(1);
+    m.pm.textContent = (pm * size).toFixed(1);
+    m.lps.textContent = (VERSION_H / lineBox).toFixed(1);
+
+    document.querySelectorAll('.presets button').forEach(b => b.classList.remove('on'));
+  }
+
+  Object.values(s).forEach(el => el.addEventListener('input', apply));
+
+  const presets = {
+    old: { size: 15, lh: 1.9, pm: 0.6 },
+    now: { size: 16, lh: 1.9, pm: 0.6 },
+    rec: { size: 16, lh: 1.72, pm: 0.85 },
+  };
+  document.querySelectorAll('.presets button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = presets[btn.dataset.preset];
+      s.size.value = p.size; s.lh.value = p.lh; s.pm.value = p.pm;
+      apply();
+      document.querySelectorAll('.presets button').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+    });
+  });
+
+  apply();
+</script>
+</body>
+</html>

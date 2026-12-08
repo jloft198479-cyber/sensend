@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensend 代码评审报告 — 2026-11-16</title>
+<style>
+  :root{
+    --bg:#f6f7f6; --surface:#ffffff; --ink:#1f2422; --muted:#5f6a66; --line:#e2e6e4;
+    --critical:#b3261e; --critical-bg:#fdeceb;
+    --major:#b45309; --major-bg:#fdf3e3;
+    --minor:#1f6f8b; --minor-bg:#eaf4f8;
+    --nit:#5f6a66; --nit-bg:#f0f2f1;
+    --pass:#1e6f47; --pass-bg:#e9f4ee;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:15px; line-height:1.72;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:36px 28px 64px}
+  header.hero{
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    padding:28px 30px; margin-bottom:22px;
+  }
+  .kicker{font-size:12px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; margin:0 0 8px}
+  h1{margin:0 0 10px; font-size:27px; line-height:1.35; letter-spacing:.01em}
+  .sub{margin:0; color:var(--muted); font-size:14px}
+  .facts{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:20px}
+  .fact{border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fbfcfb}
+  .fact dt{font-size:12px; color:var(--muted); margin:0 0 4px}
+  .fact dd{margin:0; font-size:14px; font-weight:600; line-height:1.5}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:0 0 26px}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:16px 18px}
+  .stat .n{font-size:30px; font-weight:700; line-height:1.1}
+  .stat .l{font-size:13px; color:var(--muted); margin-top:4px}
+  .stat.critical{border-top:3px solid var(--critical)} .stat.critical .n{color:var(--critical)}
+  .stat.major{border-top:3px solid var(--major)} .stat.major .n{color:var(--major)}
+  .stat.minor{border-top:3px solid var(--minor)} .stat.minor .n{color:var(--minor)}
+  .stat.nit{border-top:3px solid var(--nit)} .stat.nit .n{color:var(--nit)}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:26px 30px; margin-bottom:20px}
+  h2{font-size:20px; margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line)}
+  h3{font-size:16px; margin:26px 0 12px}
+  h3:first-of-type{margin-top:6px}
+  p{margin:0 0 10px}
+  .lead{font-size:15.5px}
+  .lead strong{color:var(--critical)}
+  ul,ol{margin:0 0 12px; padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:"Cascadia Mono",Consolas,"Courier New",monospace; font-size:13px; background:#f1f3f2; padding:1px 5px; border-radius:4px}
+  pre{
+    margin:8px 0 10px; padding:12px 14px; background:#fbfcfb; border:1px solid var(--line);
+    border-left:3px solid #cfd6d2; border-radius:8px; overflow-x:auto;
+  }
+  pre code{background:none; padding:0; font-size:12.8px; line-height:1.65; white-space:pre}
+  table{width:100%; border-collapse:collapse; margin:10px 0 6px; font-size:13.6px}
+  th,td{border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top}
+  th{background:#f4f6f5; font-weight:600; font-size:13px}
+  tbody tr:nth-child(even){background:#fbfcfb}
+  .badge{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; padding:1px 7px; border-radius:999px; vertical-align:1px}
+  .badge.critical{color:var(--critical); background:var(--critical-bg)}
+  .badge.major{color:var(--major); background:var(--major-bg)}
+  .badge.minor{color:var(--minor); background:var(--minor-bg)}
+  .badge.nit{color:var(--nit); background:var(--nit-bg)}
+  .badge.verified{color:var(--pass); background:var(--pass-bg)}
+  .badge.pending{color:var(--major); background:var(--major-bg)}
+  .toolbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 18px}
+  .toolbar button{
+    font:inherit; font-size:13px; padding:5px 12px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--ink);
+  }
+  .toolbar button[aria-pressed="true"]{background:#1f2422; color:#fff; border-color:#1f2422}
+  .toolbar .hint{font-size:12.5px; color:var(--muted); margin-left:auto}
+  article.finding{border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 14px; background:#fff}
+  article.finding[data-sev="critical"]{border-left:4px solid var(--critical)}
+  article.finding[data-sev="major"]{border-left:4px solid var(--major)}
+  article.finding[data-sev="minor"]{border-left:4px solid var(--minor)}
+  article.finding[data-sev="nit"]{border-left:4px solid #b9c2be}
+  article.finding h4{margin:0 0 6px; font-size:15.5px; line-height:1.5}
+  .fid{font-family:"Cascadia Mono",Consolas,monospace; font-size:12px; color:var(--muted); margin-right:8px}
+  .loc{font-size:12.8px; color:var(--muted); margin:0 0 8px; word-break:break-all}
+  .loc code{background:transparent; padding:0; color:#3d4744}
+  .fld{font-size:14px}
+  .fld b{font-weight:700}
+  .note{background:#f7f9f8; border:1px dashed #cfd6d2; border-radius:8px; padding:12px 14px; font-size:13.6px; color:#3d4744}
+  footer{color:var(--muted); font-size:12.5px; text-align:center; padding-top:12px}
+  .sep{height:1px; background:var(--line); margin:18px 0}
+  @media (max-width:760px){
+    .wrap{padding:20px 14px 44px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    section{padding:20px 18px}
+  }
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none}
+    section,header.hero,article.finding{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">Code Review · Static Analysis</p>
+  <h1>Sensend 代码评审报告</h1>
+  <p class="sub">超轻量级桌面悬浮记事本 · v0.5.1 · Tauri 2 + Vue 3 + TipTap 3 + Rust</p>
+  <dl class="facts">
+    <div class="fact"><dt>评审对象</dt><dd>sensend/（HEAD eec22b5）</dd></div>
+    <div class="fact"><dt>代码规模</dt><dd>10,196 行（前端 5,058 / Rust 5,138）</dd></div>
+    <div class="fact"><dt>工作区状态</dt><dd>13 个源码文件有未提交改动，已逐条评审</dd></div>
+    <div class="fact"><dt>评审日期</dt><dd>2026-11-16</dd></div>
+    <div class="fact"><dt>评审方式</dt><dd>四模块并行审查 + 主审逐条回源复核</dd></div>
+    <div class="fact"><dt>改动性质</dt><dd>只读评审，未修改任何代码</dd></div>
+  </dl>
+</header>
+
+<div class="stats">
+  <div class="stat critical"><div class="n">1</div><div class="l">CRITICAL 致命</div></div>
+  <div class="stat major"><div class="n">12</div><div class="l">MAJOR 主要</div></div>
+  <div class="stat minor"><div class="n">28</div><div class="l">MINOR 次要</div></div>
+  <div class="stat nit"><div class="n">7</div><div class="l">NIT 细节</div></div>
+</div>
+
+<section id="conclusion">
+  <h2>一、结论先说</h2>
+  <p class="lead">
+    整体架构是清楚的：IR 中间层统一了四条输出链路，原子写、退出 flush、凭证 DPAPI 加密、CSP 收紧都做到了位，
+    <strong>但「失败路径」是这次评审最集中的短板</strong>——读取失败、保存失败、写入中断、解密失败、分片限流，
+    这些分支普遍被 <code>?</code>、<code>catch + console</code> 或直接忽略处理掉，代价是数据丢失、重复写入或用户被锁死。
+  </p>
+  <p>
+    最需要立刻处理的是 <b>C-01</b>：笔记读取失败后编辑器是空的，且没有任何保护标记，用户敲第一个字就会把原笔记原子覆盖掉，且无备份可恢复。
+    其次是 <b>M-02 ~ M-05</b> 这条「凭证与配置」线：明文 <code>config.json.bak</code> 永久留存、单条解密失败毒化整个实例列表、
+    配置文件非原子写、保存失败被吞后仍正常退出——四件事叠在一起，既有泄密面也有丢数据面。
+  </p>
+  <p>
+    平台输出侧有 6 个 MAJOR：飞书带 <code>#</code> 锚点的链接必然解析失败、Notion 超长代码块会让整篇发布 400、
+    FlowUs 表格多段单元格会撑破列数、单元格内多段落被粘成一句、分片写入撞限流后重试会产生重复内容。
+    另有一个容易忽略的功能性回归：<b>自定义字体走 asset 协议，但该协议根本没编进产物</b>，字体导入目前是死的。
+  </p>
+  <p class="note">
+    本次为只读静态评审。结论分两类标注：<span class="badge verified">已核实</span> 表示已回到源码 / 依赖源码 / 构建产物特性中确认；
+    <span class="badge pending">待验证</span> 表示结构或代码已确认，但具体平台反应需真机抓包才能定论，报告内已给出验证方法。
+  </p>
+</section>
+
+<section id="batches">
+  <h2>二、修复优先级</h2>
+  <table>
+    <thead><tr><th style="width:84px">批次</th><th>包含项</th><th style="width:230px">为什么这个顺序</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>第 1 批</b><br>立即</td>
+        <td>C-01、M-02、M-03、M-04、M-05</td>
+        <td>全部落在「数据可能没了 / 凭证可能泄了 / 用户被锁死」三类后果上，改动都在一处函数内。</td>
+      </tr>
+      <tr>
+        <td><b>第 2 批</b><br>本迭代</td>
+        <td>M-01、M-06 ~ M-12</td>
+        <td>功能失效与发送正确性：字体导入、目标误投、链接解析、代码块超限、表格结构、去重与监听泄漏。</td>
+      </tr>
+      <tr>
+        <td><b>第 3 批</b><br>收口</td>
+        <td>m-10 ~ m-13、m-18 ~ m-22（安全、隐私、无障碍）</td>
+        <td>风险较低但属于「基本卫生」：panic 边界、日志正文、内存清零、焦点与读屏。</td>
+      </tr>
+      <tr>
+        <td><b>第 4 批</b><br>工程化</td>
+        <td>m-24 ~ m-28、全部 NIT</td>
+        <td>把守门脚本接进构建、补齐测试盲区、清理残留，避免下一轮又靠人工发现。</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="findings">
+  <h2>三、问题清单</h2>
+  <div class="toolbar" role="group" aria-label="按严重级别筛选">
+    <button data-filter="all" aria-pressed="true">全部 48</button>
+    <button data-filter="critical" aria-pressed="false">致命 1</button>
+    <button data-filter="major" aria-pressed="false">主要 12</button>
+    <button data-filter="minor" aria-pressed="false">次要 28</button>
+    <button data-filter="nit" aria-pressed="false">细节 7</button>
+    <span class="hint">点击筛选级别；打印时自动展开全部</span>
+  </div>
+
+  <h3>CRITICAL</h3>
+
+  <article class="finding" data-sev="critical">
+    <h4><span class="fid">C-01</span><span class="badge critical">CRITICAL</span> 笔记读取失败后无任何保护，用户敲第一个字就覆盖原笔记</h4>
+    <p class="loc"><code>src/composables/useEditor.ts:456-474</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>const content = await invoke&lt;string&gt;('read_note')
+...
+} catch (e) {
+  console.error('加载笔记内容失败:', e)
+}</code></pre>
+    <p class="fld"><b>影响：</b>读失败（note.json 非法 UTF-8、文件被占用、IO 错误）时编辑器保持空白，而 <code>lastSavedContent</code> 仍是 <code>null</code>
+    （只在成功分支赋值，第 467 行）。下一次 <code>onUpdate</code> → <code>doSave</code> 的差异检测必然判定「内容变了」，
+    <code>save_note</code> 走 tmp → rename 原子覆盖原文件。<b>原内容无备份、无提示、不可恢复</b>，用户甚至会以为笔记自己清空了。</p>
+    <p class="fld"><b>修复：</b>引入 <code>noteLoaded</code> 状态并在读取失败时置为 <code>false</code>：禁用自动保存、toast 提示失败原因，
+    并给出「重试 / 打开数据目录」两个出口；或在允许写入前先把 <code>note.json</code> 复制为 <code>note.json.bak</code>。
+    同时把「读失败」与「首次使用无内容」区分开——现在两者在 UI 上完全一样。</p>
+  </article>
+
+  <h3>MAJOR</h3>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-01</span><span class="badge major">MAJOR</span> 自定义字体走 asset 协议，但该协议未编入产物，字体导入功能实际失效</h4>
+    <p class="loc"><code>src-tauri/Cargo.toml:18</code>、<code>src-tauri/tauri.conf.json</code>、<code>src-tauri/src/commands/font.rs:79</code>、<code>src/composables/useEditorFont.ts:55</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>// Cargo.toml:18
+tauri = { version = "2", features = ["tray-icon"] }
+// font.rs:79
+path: format!("https://asset.localhost/{}", encoded_path),
+// useEditorFont.ts:55
+@font-face { font-family: '...'; src: url('${f.path}'); font-display: swap; }</code></pre>
+    <p class="fld"><b>证据链：</b>① tauri 2.10.3 的 <code>default</code> features 为 <code>wry / compression / common-controls-v6 / dynamic-acl / x11</code>，不含 <code>protocol-asset</code>；
+    ② <code>Cargo.lock</code> 内没有 <code>http-range</code>（<code>protocol-asset</code> 的依赖）；
+    ③ 构建指纹 <code>target/debug/.fingerprint/tauri-*/lib-tauri.json</code> 的实际 features 列表同样没有 <code>protocol-asset</code>；
+    ④ <code>tauri.conf.json</code> 未配置 <code>app.security.assetProtocol</code>。
+    asset 协议未注册，<code>https://asset.localhost/...</code> 无 handler。</p>
+    <p class="fld"><b>影响：</b>用户导入的字体能列出来、能选中，但 <code>@font-face</code> 请求无人应答，静默回落到默认字体。
+    用户只会判断为「字体坏了」。这是功能可用性问题，不是理论风险。</p>
+    <p class="fld"><b>修复：</b><code>Cargo.toml</code> 改为 <code>features = ["tray-icon", "protocol-asset"]</code>，并在 <code>tauri.conf.json</code> 增加
+    <code>app.security.assetProtocol = { enable: true, scope: ["$APPDATA/**"] }</code>（只需覆盖 <code>fonts/</code>）。
+    验证：导入 ttf → 选中 → devtools Network 中 asset.localhost 请求返回 200，字体实际生效。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-02</span><span class="badge major">MAJOR</span> 迁移备份 config.json.bak 是明文凭证，且永不清除</h4>
+    <p class="loc"><code>src-tauri/src/commands/platform.rs:49-56</code>、<code>:271-295</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>// 明文→密文首次落盘前，把 config.json 复制为 config.json.bak（可回滚）
+std::fs::copy(&amp;src, dir.join("config.json.bak"))
+    .map_err(|e| format!("迁移前备份 config.json 失败: {e}"))?;</code></pre>
+    <p class="fld"><b>影响：</b>迁移发生在 <code>store.save()</code> 之前，此刻盘上仍是明文，所以 <code>.bak</code> 保存的是完整 token / token2。
+    全库没有任何删除或重新加密 <code>.bak</code> 的代码，且「盘上仍是明文」分支每次都会覆盖写一次，该文件会长期保持明文状态。
+    DPAPI 加密的意义被隔壁这个文件抵消：任何能读 <code>%APPDATA%</code> 的程序（同步盘、备份软件、其它用户态程序）都能拿到原始授权码。</p>
+    <p class="fld"><b>修复：</b>备份同样用 DPAPI 封装后落盘；或迁移成功后立即删除 <code>.bak</code>（只保留一次启动窗口）。
+    两者都做更稳：迁移成功 → 加密备份 → 删除明文备份。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-03</span><span class="badge major">MAJOR</span> 单条实例解密失败会毒化整个列表，坏项删不掉、配置进不去</h4>
+    <p class="loc"><code>src-tauri/src/commands/platform.rs:19-22</code>、<code>:126-156</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>for inst in &amp;mut instances {
+    inst.token = security::unprotect(&amp;inst.token)?;
+    inst.token2 = security::unprotect(&amp;inst.token2)?;
+}</code></pre>
+    <p class="fld"><b>影响：</b><code>list_platform_instances</code> / <code>save_platform_instance</code> / <code>delete_platform_instance</code> / <code>publish_note</code>
+    全部复用这条链。一条记录的密文解不开（换电脑、换 Windows 账户、DPAPI 主密钥重置、手改过 config.json），四个命令一起失败：
+    列表看不到、坏项删不掉、新实例存不了。用户唯一自救方式是手改 <code>%APPDATA%\com.jloft.sensend\config.json</code>，
+    而 <code>security.rs</code> 的报错文案还在引导「重新填写授权码」——那条路根本走不通。</p>
+    <p class="fld"><b>修复：</b>逐条降级：解密失败时把该条 <code>token/token2</code> 置空并 <code>log::warn!</code>，保留 id / name / platform_type，
+    让列表能显示、能删除、能重填。不要用 <code>?</code> 把一条坏数据升级成全局故障。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-04</span><span class="badge major">MAJOR</span> config.json 非原子写，崩溃或断电会丢全部配置与凭证</h4>
+    <p class="loc"><code>src-tauri/src/commands/platform.rs:71</code>、<code>:208-210</code>；依赖 <code>tauri-plugin-store-2.4.2/src/store.rs:296</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>// 插件实现
+pub fn save(&amp;self) -&gt; crate::Result&lt;()&gt; {
+    fs::create_dir_all(self.path.parent().expect("invalid store path"))?;
+    let bytes = (self.serialize_fn)(&amp;self.cache).map_err(crate::Error::Serialize)?;
+    fs::write(&amp;self.path, bytes)?;   // 截断打开 + 写入，无 tmp/rename
+    Ok(())
+}</code></pre>
+    <p class="fld"><b>影响：</b>写一半崩溃 / 断电 → <code>config.json</code> 变空文件或半截 JSON，下次启动反序列化失败，平台实例、授权码、主题、
+    快捷键配置全丢。对比之下 <code>note.rs</code> 已经做了 tmp → <code>sync_all</code> → rename，笔记有保护，配置反而没有。
+    更隐蔽的是 <code>get_hotkey_config</code> 用 <code>.ok()</code> 兜底，用户连「配置坏了」都收不到提示。</p>
+    <p class="fld"><b>修复：</b>包一层原子保存：写 <code>config.json.tmp</code> → flush/sync → rename 覆盖；
+    或至少在 <code>save()</code> 前把现文件复制为 <code>config.json.prev</code>，加载失败时回滚。
+    这条不该只依赖前端「尽量少调 save」来规避。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-05</span><span class="badge major">MAJOR</span> 保存失败被内部吞掉，退出与更新安装照常继续</h4>
+    <p class="loc"><code>src/composables/useEditor.ts:430-432</code>、<code>:443-452</code>、<code>:499-502</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>} catch (e) {
+  console.error('保存失败:', e)
+  saveStatus.value = 'unsaved'
+}
+...
+await doSave()
+if (inFlightSave) await inFlightSave
+await invoke('request_quit')</code></pre>
+    <p class="fld"><b>影响：</b><code>doSave</code> 捕获后正常 resolve，调用方无法区分成功与失败。<code>handleExitRequest</code> 与更新安装的 <code>beforeInstall</code>
+    都会在未落盘时继续执行 → 末次编辑丢失。另外 <code>await invoke('request_quit')</code> 无超时，<code>save_note</code> 挂起时退出会永久无响应。
+    磁盘满、权限、文件锁这些现实故障，用户全程无感知。</p>
+    <p class="fld"><b>修复：</b><code>doSave</code> 返回 <code>boolean</code> 或直接抛错；退出路径失败时 toast 并取消退出（或提供「仍要退出」二次确认）；
+    flush 加 3~5s 超时兜底。另建议在标题栏补一个「未保存」状态，别只渲染 saving / saved 两态。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-06</span><span class="badge major">MAJOR</span> @ 目标被删除后静默改投本地文件夹，toast 仍报「发送成功」</h4>
+    <p class="loc"><code>src/App.vue:115-122</code>、<code>src/composables/usePlatform.ts:90</code>、<code>:43-51</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>// App.vue
+const mentionId = getMentionId()
+if (mentionId) return instances.value.find(i => i.id === mentionId) || null
+// usePlatform.ts:90
+const targetId = overrideTargetId || activeInstanceId.value</code></pre>
+    <p class="fld"><b>影响：</b>文档里 @ 的实例在配置窗被删掉后，<code>instances-updated</code> → <code>reloadInstances</code> 把 <code>activeInstanceId</code>
+    换成「本地文件夹」；<code>resolvedTarget</code> 因 mention id 不存在返回 <code>null</code>；<code>publishNote</code> 又把 <code>null</code> 当「没指定」回退到当前目标。
+    结果：笔记被静默写进本地文件夹，提示却是「发送成功」，而底栏显示的目标为空——UI 与真实去向不一致，这类错投比报错难查得多。</p>
+    <p class="fld"><b>修复：</b>把「调用方明确指定」和「查不到」分开：<code>targetId === undefined</code> 才回退，<code>null</code> 直接阻断并提示「@ 的目标已失效，请重新选择」。
+    <code>reloadInstances</code> 时校验文档 mention 是否仍存在，失效则清理 mention。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-07</span><span class="badge major">MAJOR</span> 飞书链接不剥 # 锚点，粘贴带锚点的文档链接必然失败</h4>
+    <p class="loc"><code>src-tauri/src/adapters/lark.rs:201-212</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>let without_query = trimmed.split('?').next().unwrap_or(trimmed);</code></pre>
+    <p class="fld"><b>影响：</b><code>mod.rs</code> 里 notion / flowus 都是 <code>split(['?', '#'])</code>，只有飞书这条只按 <code>?</code> 切。
+    <code>https://xxx.feishu.cn/docx/ABCdefgh#blockid</code> 会被解析成 <code>ABCdefgh#blockid</code> 并直接当 document_id 用，
+    得到 404 或参数错误。用户从正文复制「段落链接」就会踩到，而错误信息只有 HTTP 状态码，查不到原因。</p>
+    <p class="fld"><b>修复：</b>改为 <code>split(['?', '#'])</code>；<code>is_wiki_url</code> 也应在剥离后判断，避免 query 中出现 <code>/wiki/</code> 被误判。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-08</span><span class="badge major">MAJOR</span> Notion 代码块绕过 2000 字符切片，超长代码块让整篇发布 400</h4>
+    <p class="loc"><code>src-tauri/src/adapters/notion.rs:165-173</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>"code": {
+  "rich_text": [{ "type": "text", "text": { "content": code } }],
+  "language": map_language(language)
+}</code></pre>
+    <p class="fld"><b>影响：</b><code>map_rich_text</code> 对普通文本做了 <code>chars().chunks(2000)</code>，代码块却手搓 JSON 整段直塞。
+    Notion 单个 rich_text content 上限 2000 字符，粘一个百来行的源文件就够触发：<code>POST /pages</code> 整体 400，
+    <b>整篇笔记发不出去</b>，而不是只丢代码块。FlowUs / 飞书两路也没有切片（见 m 段「待验证」）。</p>
+    <p class="fld"><b>修复：</b>抽一个共享的 <code>chunk_text(2000)</code>，代码块也切成多个 text 对象拼在同一 rich_text 数组；
+    四路统一调用，避免「Notion 能发、FlowUs 发不出」的分叉。建议顺手补一条 &gt;2000 字符代码块的黄金用例。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-09</span><span class="badge major">MAJOR</span> FlowUs 表格把「单元格」与「rich_text 段」混为一谈，多段样式单元格撑破列数</h4>
+    <p class="loc"><code>src-tauri/src/adapters/flowus.rs:155-172</code>；对照 <code>src-tauri/src/adapters/notion.rs:184-204</code>　<span class="badge verified">已核实</span>（平台实际反应待真机）</p>
+    <pre><code>let rt = map_rich_text(cell);
+...
+row_cells.extend(rt);              // 每段 rich_text 变成 cells 里的一项
+while row_cells.len() &lt; col_count { // 用「段数」和「列数」比较补空</code></pre>
+    <p class="fld"><b>影响：</b>Notion 侧 <code>cells.push(json!(rt))</code> 是二维数组，每格一个 rich_text 数组；FlowUs 侧却把所有段拍平进一维数组，
+    并且拿「段数」去和 <code>table_width</code>（单元格数）比较。2 列表格、首格为「粗体 + 普通」两段 → <code>cells.len() = 3</code>，
+    而 <code>table_width = 2</code>，同一行结构与列数自相矛盾：轻则列错位，重则整表写入失败。
+    现有测试 <code>flowus.rs:689</code> 还把「1 列两段 → cells.len()==2」断言成了正确行为。</p>
+    <p class="fld"><b>修复：</b>按 Notion 语义写成「每格一个 rich_text 数组」，补空按格数而非段数；同步改正对应断言。
+    修完用真机发一张首格多段样式的表确认（这是本次唯一需要抓包确认的结构项）。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-10</span><span class="badge major">MAJOR</span> 单元格内多段落被无分隔拼接，四个平台同时丢换行</h4>
+    <p class="loc"><code>src-tauri/src/adapters/ir.rs:241-263</code>、<code>:302-310</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>for cell in cells_arr {
+    cells.push(parse_inlines(cell));
+}
+// parse_inlines 只是把孩子逐个 collect_inline，段落边界不产生任何分隔符</code></pre>
+    <p class="fld"><b>影响：</b>TipTap 的 <code>tableCell</code> 内容是 <code>block+</code>，单元格里按 Enter 会产生第二个 paragraph。
+    现在 <code>"第一段" + "第二段"</code> 直接变成 <code>"第一段第二段"</code>。列表项的多段落是处理过的（<code>ir.rs</code> 插 <code>\n</code>），只有单元格漏了，
+    于是 Notion / FlowUs / 飞书 / Markdown 四条链路同时静默丢换行。用户几乎不会发现，但内容确实坏了。</p>
+    <p class="fld"><b>修复：</b><code>parse_inlines</code> 按段落产出，段间插 <code>Inline::Break</code>；Markdown 表格里把该 break 渲染成 <code>&lt;br&gt;</code>
+    而不是吞掉（见 m-02）。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-11</span><span class="badge major">MAJOR</span> 分片写入无 429 / 5xx 重试，失败重发会产生重复内容</h4>
+    <p class="loc"><code>src-tauri/src/adapters/notion.rs:100</code>、<code>lark.rs:305</code>、<code>flowus.rs:337</code>；<code>adapters/</code> 全目录无 retry 逻辑　<span class="badge verified">已核实</span></p>
+    <pre><code>let res = req.send().await.map_err(|e| format!("请求失败: {}", e))?;
+...
+for (chunk_idx, chunk) in blocks.chunks(50).enumerate() {   // 任一片失败即 ? 上抛</code></pre>
+    <p class="fld"><b>影响：</b>Notion 每 100 块、飞书每 50 块、FlowUs 表格每 100 行顺序分片，第 N 片撞 429/5xx 时前 N-1 片已经落库，
+    函数返回失败、前端提示「发送失败」。用户照提示重试 → 整篇从头再写一遍 → 目标页面出现前半段的重复内容。
+    append / children 语义没有幂等键，这是最容易被误判成「平台 bug」的体验问题。
+    另：<code>mod.rs:12</code> 全局 15s 超时同时作用于大请求体，会放大这个概率。</p>
+    <p class="fld"><b>修复：</b>429/5xx 指数退避（尊重 <code>Retry-After</code>，最多 3 次）；分片失败时返回「已写入 X/Y 块，请勿整篇重发」的明确状态；
+    超时按 connect / read 分离或提到 60s。</p>
+  </article>
+
+  <article class="finding" data-sev="major">
+    <h4><span class="fid">M-12</span><span class="badge major">MAJOR</span> instances-updated 监听的清理钩子注册在 await 之后，实际没注册上</h4>
+    <p class="loc"><code>src/composables/usePlatform.ts:165-169</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>const unlisten = await mainWindow.listen('instances-updated', () => {
+  reloadInstances()
+})
+onBeforeUnmount(() => { unlisten() })</code></pre>
+    <p class="fld"><b>影响：</b>Vue 的 <code>onMounted(async …)</code> 在 <code>await</code> 之后 <code>currentInstance</code> 已复位，
+    此处 <code>onBeforeUnmount</code> 只会打印 “called when there is no active component instance” 并静默失效。
+    卸载 / HMR 后监听残留，多次注册会让 <code>reloadInstances</code> 重复触发多次 IPC。
+    同项目 <code>useEditor.ts:476/482</code>、<code>useHotkey.ts</code> 都是同步注册，这条是唯一的例外。</p>
+    <p class="fld"><b>修复：</b><code>let unlisten: UnlistenFn | null = null</code> 提到 setup 顶层，同步 <code>onBeforeUnmount(() =&gt; unlisten?.())</code>，
+    再在 async 体内赋值。</p>
+  </article>
+
+  <h3>MINOR</h3>
+
+  <h4 style="font-size:14px; color:var(--muted); margin:14px 0 8px">A. 数据与输出</h4>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-01</span><span class="badge minor">MINOR</span> 标题兜底把列表 / 表格全文当标题，可能超 2000 字符</h4>
+    <p class="loc"><code>src-tauri/src/adapters/markdown.rs:30-54</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>for node in children {
+    if let Some(text) = extract_plain_text(node) {
+        let trimmed = text.trim();</code></pre>
+    <p class="fld"><b>影响：</b><code>extract_plain_text</code> 无差别递归，文档首块是列表 / 表格时会把所有项、所有格拼成一条，
+    这个串会作为 Notion / FlowUs 建页标题。超 2000 字符 → 建页 400；不超也是一坨几十上百字的拼接串。
+    <b>修复：</b>标题只从段落 / 标题节点取直接文本，列表取第一项、表格取首格，最后统一 <code>chars().take(2000)</code> 兜底。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-02</span><span class="badge minor">MINOR</span> Markdown 表格单元格里的 hardBreak 被直接吞掉</h4>
+    <p class="loc"><code>src-tauri/src/adapters/markdown.rs:205-217</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>render_inlines(cell, &amp;mut cell_text, BreakMode::Suppress);
+row.push(cell_text.trim().to_string());</code></pre>
+    <p class="fld"><b>影响：</b>GFM 单元格不能多行，但正确降级是 <code>&lt;br&gt;</code> 或空格，而不是吞掉。Shift+Enter 后两行文字粘成一行，
+    与 M-10 叠加时更严重。<b>修复：</b>输出 <code>&lt;br&gt;</code>（GFM 支持单元格内 HTML），至少保留一个空格。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-03</span><span class="badge minor">MINOR</span> FlowUs 页面已建但正文失败时，错误里没有页面链接和已写块数</h4>
+    <p class="loc"><code>src-tauri/src/adapters/flowus.rs:478-490</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>if !blocks.is_empty() {
+    self.append_children(&amp;instance.token, &amp;page_id, blocks).await?;
+}</code></pre>
+    <p class="fld"><b>影响：</b>Notion 对同场景有专门文案（页面已创建 + url + 部分失败），FlowUs 直接上抛。
+    用户在 FlowUs 里已经多出一个空页面 / 半截页面却不知道，按提示重试会再建一个新页面。
+    <b>修复：</b>照抄 Notion 的部分失败文案，带上 <code>page_url</code> 与「已写入 X/Y 块」。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-04</span><span class="badge minor">MINOR</span> 空笔记也会往飞书文档写一条孤立分隔线</h4>
+    <p class="loc"><code>src-tauri/src/adapters/lark.rs:639-646</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>let mut blocks = vec![json!({
+    "block_type": BLOCK_DIVIDER,
+    "divider": {}
+})];</code></pre>
+    <p class="fld"><b>影响：</b>空内容 → 只写一条分隔线，还提示「追加成功」。误触发送会在别人共享的文档里留下脏标记，且没有删除入口。
+    <b>修复：</b><code>blocks.len() &lt;= 1</code> 时直接返回「内容为空，未写入」。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-05</span><span class="badge minor">MINOR</span> 带连字符 UUID 的 Notion 链接解析失败，整条 URL 被当 ID</h4>
+    <p class="loc"><code>src-tauri/src/adapters/mod.rs:157-196</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>if base.len() == 36 &amp;&amp; base.chars().filter(|&amp;c| c == '-').count() == 4 {
+    if is_uuid(base) { return base.replace("-", ""); }
+}</code></pre>
+    <p class="fld"><b>影响：</b>扫描循环只找连续 32 位 hex；<code>.../Page-34a6a710-9f45-80f4-b78d-f783f9905cd4</code> 会被切成 5 段短串全部不达标，
+    而 36 位 UUID 分支要求「整个输入就是 UUID」，URL 永远不满足。最后原样返回整条 URL 当 block id 发请求。
+    <b>修复：</b>先按 <code>[-_]</code> 去连字符再扫，或直接正则匹配两种形态；顺手删掉 <code>:177</code> 那个恒真判断。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-06</span><span class="badge minor">MINOR</span> 目标类型探测只取第一屏 100 个子块，不跟 next_cursor</h4>
+    <p class="loc"><code>src-tauri/src/adapters/notion.rs:330-339</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>let children_url = format!("/blocks/{}/children?page_size=100", target_id);</code></pre>
+    <p class="fld"><b>影响：</b>容器页子块超过 100 且内嵌数据库落在后面时，会被判成普通 Page，内容作为子页面建到容器页下，
+    用户看到的是「数据没进表」，全程无报错。<b>修复：</b>循环 <code>start_cursor</code> 直到 <code>has_more=false</code>（或最多 3 页），命中即停。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-07</span><span class="badge minor">MINOR</span> Notion 数据库日期属性写入本地时间且不带时区偏移</h4>
+    <p class="loc"><code>src-tauri/src/adapters/notion.rs:398-408</code>　<span class="badge pending">待验证</span></p>
+    <pre><code>let now = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string();</code></pre>
+    <p class="fld"><b>影响：</b>无偏移的 ISO 串可能被按 UTC 解释（跨零点错一天），也可能被 API 判为格式非法。
+    <b>验证：</b>对带 date 属性的数据库发一次，看 Notion 返回值和显示日期是否差 8 小时。
+    <b>修复：</b>用 <code>to_rfc3339()</code> 带 <code>+08:00</code>，或只写 <code>%Y-%m-%d</code>。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-08</span><span class="badge minor">MINOR</span> 本地目标的 url 实际是磁盘路径，「查看」按钮必然失效</h4>
+    <p class="loc"><code>src-tauri/src/adapters/local.rs:87</code>、<code>src/composables/usePlatform.ts:116-117</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>url: Some(filepath.to_string_lossy().to_string()),</code></pre>
+    <p class="fld"><b>影响：</b><code>openUrl('D:\Notes\x.md')</code> 不是合法 URL，opener 的 ACL 也只放行 http/https/mailto/tel，
+    点击无反应并产生未处理的 rejection。<b>修复：</b>后端区分 <code>url</code> 与 <code>local_path</code>（本地走 reveal-in-dir），
+    前端 <code>new URL()</code> 校验 + 仅 http(s) 才给按钮。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-09</span><span class="badge minor">MINOR</span> 空格作发送快捷键时永远匹配不上</h4>
+    <p class="loc"><code>src/composables/useHotkey.ts:42</code>、<code>:81</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>const keyMatch = e.key.toLowerCase() === parsed.key || e.code.toLowerCase() === `key${parsed.key}`</code></pre>
+    <p class="fld"><b>影响：</b>录制时 <code>' ' → 'Space'</code>，解析后 <code>parsed.key === 'space'</code>；实际按键 <code>e.key === ' '</code>、
+    <code>e.code === 'Space'</code>，两个比较都失败。配置成功但永不触发，且无提示。
+    <b>修复：</b>匹配前把 <code>space</code> 规范成 <code>' '</code>，或统一维护 <code>e.code</code> → 键名映射表。</p>
+  </article>
+
+  <h4 style="font-size:14px; color:var(--muted); margin:14px 0 8px">B. 安全与隐私</h4>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-10</span><span class="badge minor">MINOR</span> 两处按字节切片，非 ASCII 输入直接 panic</h4>
+    <p class="loc"><code>src-tauri/src/adapters/lark.rs:616</code>、<code>src-tauri/src/commands/platform.rs:347-350</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>log::info!("[Lark] 测试连接, app_id={}...", &amp;app_id[..8.min(app_id.len())]);
+// platform.rs
+if h.len() == 6 {
+    let r = u8::from_str_radix(&amp;h[0..2], 16).ok()?;</code></pre>
+    <p class="fld"><b>影响：</b>① App ID 栏贴进中文 / emoji（8 落在多字节字符中间）→ 测试连接 panic，前端点击无反应；
+    ② <code>theme_bg</code> 被写成两个中文字符（正好 6 字节）→ <code>&amp;h[0..2]</code> 落在非法边界 panic，
+    启动路径 <code>lib.rs:119</code> 调用它，等于应用打不开。
+    <b>修复：</b>用 <code>chars().take(8)</code> / <code>as_bytes()</code> 解析；<code>parse_hex</code> 先做 <code>is_ascii_hexdigit</code> 校验。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-11</span><span class="badge minor">MINOR</span> debug 构建会把整篇笔记正文写进日志文件</h4>
+    <p class="loc"><code>src-tauri/src/adapters/flowus.rs:46</code>（同类：<code>lark.rs:176</code>）　<span class="badge verified">已核实</span></p>
+    <pre><code>log::debug!("[FlowUs] 请求体: {}", serde_json::to_string(&amp;b).unwrap_or_default());</code></pre>
+    <p class="fld"><b>影响：</b>release 是 Info 级，不会落正文；但任何 debug / 测试包都会把完整请求体写进
+    <code>%LOCALAPPDATA%\...\logs\sensend.log</code>（512KB 滚动保留）。给测试用户的包里出现用户正文，属于不该存在的可读副本。
+    <b>修复：</b>降到 <code>trace</code>，或只打块数与字节长度。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-12</span><span class="badge minor">MINOR</span> DPAPI 解密出的明文从未擦除</h4>
+    <p class="loc"><code>src-tauri/src/security.rs:41-52</code>、<code>:72-77</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>let plain = dpapi::unprotect(&amp;blob)?;
+String::from_utf8(plain).map_err(...)</code></pre>
+    <p class="fld"><b>影响：</b><code>take_out</code> 把系统缓冲区拷进 <code>Vec</code> 后直接 <code>LocalFree</code>，原缓冲区明文留在堆上；
+    <code>String</code> drop 也不清零。进程崩溃转储 / 内存扫描可拿到多处凭证副本。
+    <b>修复：</b>引入 <code>zeroize</code>，对返回值与中间 <code>Vec</code> 清零，<code>String</code> 用 <code>Zeroizing&lt;String&gt;</code>。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-13</span><span class="badge minor">MINOR</span> 更新探测改进程级 HTTPS_PROXY 且不恢复，端口探测不校验对端</h4>
+    <p class="loc"><code>src-tauri/src/commands/updater.rs:80-110</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>std::env::set_var("HTTPS_PROXY", &amp;proxy);
+// 探测只做 TcpStream::connect，能连上就算代理</code></pre>
+    <p class="fld"><b>影响：</b>① 任何占着 7890 / 10809 的本地服务都会被当 HTTP 代理，更新请求发给它，失败原因不可见；
+    ② <code>set_var</code> 作用于整个进程且永不清除，后续新建的 reqwest 客户端会隐式继承（当前 adapters 显式 <code>no_proxy</code>，所以还没出事）；
+    ③ <code>remove_var</code> 会抹掉用户自己配的 <code>HTTPS_PROXY</code>。
+    <b>修复：</b>设置前备份原值、用完恢复；探测发一次 <code>CONNECT</code> 确认对端真是代理；把范围限制在更新模块的客户端上。</p>
+  </article>
+
+  <h4 style="font-size:14px; color:var(--muted); margin:14px 0 8px">C. 运行与退出</h4>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-14</span><span class="badge minor">MINOR</span> 启动期失败用 eprintln / expect 处理，release 下静默消失或直接崩</h4>
+    <p class="loc"><code>src-tauri/src/commands/hotkey.rs:87</code>、<code>src-tauri/src/lib.rs:107</code>、<code>:131</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>eprintln!("注册全局快捷键失败: {}", e);
+let app_dir = app.path().app_data_dir().expect("无法获取应用数据目录");
+.icon(app.default_window_icon().cloned().unwrap())</code></pre>
+    <p class="fld"><b>影响：</b><code>windows_subsystem = "windows"</code> 下 release 没有控制台，<code>eprintln!</code> 输出直接消失；
+    现象是「Alt+Shift+F 唤不醒」，而刚接好的 tauri-plugin-log 里一个字都没有。<code>expect</code>/<code>unwrap</code> 失败即 panic，GUI 静默退出。
+    <b>修复：</b>改 <code>log::warn!</code> / <code>log::error!</code> + 降级继续（目录不可用则临时目录兜底，图标缺失则跳过托盘）。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-15</span><span class="badge minor">MINOR</span> 托盘「退出」只发事件，前端卡死就退不出去</h4>
+    <p class="loc"><code>src-tauri/src/lib.rs:136-142</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>"quit" =&gt; {
+    let _ = app.emit("app-exit-request", ());
+}</code></pre>
+    <p class="fld"><b>影响：</b>退出完全依赖前端收到事件后 <code>invoke('request_quit')</code>；webview 崩溃、JS 死循环、监听器没注册上时，
+    <code>CloseRequested</code> 又被 <code>prevent_close</code> 拦住，用户点托盘退出毫无反应，只能任务管理器结束进程。
+    <b>修复：</b>emit 后起 3~5s 看护定时器，进程仍在则 <code>app.exit(0)</code> 兜底。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-16</span><span class="badge minor">MINOR</span> 主窗先显示、笔记后加载，提前输入会被 setContent 覆盖</h4>
+    <p class="loc"><code>src/App.vue:89-90</code>、<code>src/composables/useEditor.ts:458-465</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>onMounted(async () =&gt; {
+  try { await getCurrentWindow().show() } catch (e) { console.error('显示窗口失败:', e) }</code></pre>
+    <p class="fld"><b>影响：</b>Vue 不 await 异步 <code>onMounted</code>，窗口在 <code>read_note</code> 返回前已可见。用户在加载完成前输入，
+    会被 <code>setContent(parsed)</code> 覆盖并把光标重置到开头。窗口热启动时更容易感知。
+    <b>修复：</b>useEditor 暴露 <code>ready</code> Promise，App 等 <code>await ready</code> 再 show；或 setContent 前判断已有用户输入则跳过。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-17</span><span class="badge minor">MINOR</span> 更新检查限频在结果之前打点，一次失败就压掉 24h</h4>
+    <p class="loc"><code>src/composables/useUpdater.ts:37-39</code>、<code>:62</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>const last = Number(localStorage.getItem(LS_KEY) || 0)
+if (Date.now() - last &lt; CHECK_INTERVAL_MS) return
+localStorage.setItem(LS_KEY, String(Date.now()))</code></pre>
+    <p class="fld"><b>影响：</b>一次网络失败（国内直连 GitHub 很常见）也会把下次静默检查推到 24h 后；静默检查进行中用户点「检查更新」，
+    函数直接 return 且无任何提示，像按钮坏了。<b>修复：</b>确定结果后再写 <code>LS_KEY</code>；进行中给「正在检查…」或复用同一个 Promise。</p>
+  </article>
+
+  <h4 style="font-size:14px; color:var(--muted); margin:14px 0 8px">D. 交互与无障碍</h4>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-18</span><span class="badge minor">MINOR</span> 字体菜单与主题菜单可同时展开并互相压盖</h4>
+    <p class="loc"><code>src/components/TitleBar.vue:72</code>、<code>:108</code>、<code>:301-314</code>；<code>src/composables/useEditorFont.ts:79-81</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>&lt;button class="action-btn" @click.stop="$emit('toggle-font-menu')" ...&gt;
+&lt;button class="action-btn" @click.stop="showThemeMenu = !showThemeMenu" ...&gt;</code></pre>
+    <p class="fld"><b>影响：</b>两个按钮都 <code>.stop</code>，字体菜单只由 document 点击关闭，主题菜单只由 TitleBar 内部关闭：先开字体菜单再点主题按钮，
+    字体菜单不会关，两个绝对定位 <code>right:0</code> 的菜单重叠渲染。两个容器还都叫 <code>.font-picker</code>，
+    导致外部点击判定对主题按钮区域也失效。<b>修复：</b>把两个菜单的 open 状态收进 TitleBar 统一互斥，或点击任一按钮时先关另一个。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-19</span><span class="badge minor">MINOR</span> FontManager 模态缺 role / aria-modal / Esc / 焦点陷阱</h4>
+    <p class="loc"><code>src/components/FontManager.vue:71-73</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>&lt;div class="font-manager-overlay" @click.self="$emit('close')"&gt;
+  &lt;div class="font-manager"&gt;</code></pre>
+    <p class="fld"><b>影响：</b>同项目的 HotkeyModal 已做全（<code>role="dialog" aria-modal="true" aria-labelledby</code> + Tab 陷阱 + 焦点归还），
+    FontManager 一个都没有：读屏不播报对话框，Esc 关不掉（只能点遮罩或右上角），关闭后焦点不回触发点。
+    两个弹窗视觉同级、无障碍标准差一个量级。<b>修复：</b>直接复用 HotkeyModal 的三段模式。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-20</span><span class="badge minor">MINOR</span> Toast 无 live region、关闭按钮无无障碍名、关闭态对比度不足</h4>
+    <p class="loc"><code>src/components/ToastLayer.vue:9</code>、<code>:39</code>、<code>:107</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>&lt;div class="toast-layer"&gt;
+&lt;button class="toast-close" @click.stop="remove(t.id)"&gt;
+  opacity: 0.4;</code></pre>
+    <p class="fld"><b>影响：</b>① 容器没有 <code>role="status"</code> / <code>aria-live="polite"</code>，「发送失败」「快捷键保存失败」对读屏完全静默；
+    ② 纯图标关闭按钮没有 <code>aria-label</code>；③ <code>opacity:0.4</code> 让 <code>--muted</code> 在白底合成约 2.3:1，不 hover 几乎看不见。
+    <b>修复：</b>按类型拆 polite / assertive 两个容器；补 <code>aria-label="关闭提示"</code>；opacity 提到 0.6 以上或改用颜色弱化。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-21</span><span class="badge minor">MINOR</span> InstanceMenu 的 outline:none 压掉焦点环；底栏未接 onKeyDown，上下键失效</h4>
+    <p class="loc"><code>src/components/InstanceMenu.vue:179</code>、<code>:51-74</code>；<code>src/components/FooterBar.vue:135-141</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>  outline: none;   /* scoped .inst-item[data-v] 特异性高于 button:focus-visible */
+...
+&lt;InstanceMenu :items="instanceItems" :active-id="currentTarget?.id ?? null" @select="pickTarget" /&gt;</code></pre>
+    <p class="fld"><b>影响：</b>键盘焦点环被 scoped 规则覆盖，而 <code>selectedIndex</code> 默认恒为 0，Tab 聚焦第 3 行时高亮还在第 1 行。
+    底栏这条消费路径没有把 <code>defineExpose</code> 的 <code>onKeyDown</code> 接上，↑↓ 无响应，只能逐个 Tab；
+    <code>aria-expanded</code>、Esc 关闭也缺。编辑器 @ 列表那条路径是接好的，同一个组件两种行为。
+    <b>修复：</b>去掉 <code>outline:none</code> 或补 <code>:focus-visible</code> 内阴影；给底栏加 <code>ref</code> 转发 keydown、Esc 关闭与 <code>aria-expanded</code>。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-22</span><span class="badge minor">MINOR</span> HotkeyModal 的 Esc 只退出录制态，不关闭弹窗；焦点掉到 body 后键盘整体失效</h4>
+    <p class="loc"><code>src/components/HotkeyModal.vue:58</code>；<code>src/composables/useHotkey.ts:66-82</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>&lt;div v-if="visible" class="modal-overlay" @click.self="$emit('close')" @keydown="onPanelKeydown"
+  role="dialog" aria-modal="true" aria-labelledby="hotkey-modal-title"&gt;</code></pre>
+    <p class="fld"><b>影响：</b>keydown 挂在遮罩 div 上靠冒泡；点击弹窗空白处焦点掉到 body 后，Esc 与 Tab 陷阱同时失效。
+    非录制态按 Esc 也只是清空 <code>field</code>，弹窗不关。<b>修复：</b>visible 时给 document 挂 keydown（或面板 <code>tabindex="-1"</code> 并点击空白时 <code>focus()</code>），
+    Esc 且未在录制态时 <code>$emit('close')</code>。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-23</span><span class="badge minor">MINOR</span> TitleBar 收到两个未声明的 props，透传成 header 上的无效属性</h4>
+    <p class="loc"><code>src/App.vue:180-181</code></p>
+    <pre><code>:active-instance-id="activeInstanceId"
+:instances="instances"</code></pre>
+    <p class="fld"><b>影响：</b>TitleBar <code>defineProps</code> 里没有这两项，会作为 fallthrough attrs 落在根 <code>&lt;header&gt;</code>，
+    变成 <code>active-instance-id="..." instances="[object Object],..."</code>。说明顶栏曾显示目标、后来移到底栏但调用方没清理。
+    <b>修复：</b>删掉这两行；若确需展示再补 props。</p>
+  </article>
+
+  <h4 style="font-size:14px; color:var(--muted); margin:14px 0 8px">E. 工程化与可维护性</h4>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-24</span><span class="badge minor">MINOR</span> 两个守门脚本没接进构建链路，实际不构成必过检查</h4>
+    <p class="loc"><code>package.json:15-18</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>"build": "vue-tsc --noEmit &amp;&amp; vite build",
+"check:contrast": "node scripts/check-contrast.mjs",
+"check:tokens": "node scripts/check-tokens.mjs",</code></pre>
+    <p class="fld"><b>影响：</b><code>npm run build</code> 不调用它们，仓库也没有 CI 配置；脚本即使 <code>exit 1</code>，没人手动跑就等于无效。
+    本次实测两脚本均通过（tokens 扫 12 个文件；对比度 5 主题 × 12 组 = 60 项全 PASS，每主题 39 个变量），
+    但「通过」依赖有人记得跑。<b>修复：</b><code>build</code> 里串联两个 check，或至少在 <code>run-tests.ps1</code> 中固定执行。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-25</span><span class="badge minor">MINOR</span> 焦点环对比度约 1.4–2.5:1，低于 3:1，且不在校验项里</h4>
+    <p class="loc"><code>src/styles/themes/light.css:56</code>、<code>ink.css:54</code>、<code>dark.css:53</code> 等五处；<code>scripts/check-contrast.mjs:25</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>--focus-ring: rgba(44, 175, 104, 0.35);</code></pre>
+    <p class="fld"><b>影响：</b>按 WCAG 相对亮度对各主题底色做 alpha 合成估算：草绿约 1.42:1、魅蓝 1.51、秋珀 1.49、墨白 1.89、暗夜 2.48，
+    均低于 WCAG 2.4.11 对焦点指示的 3:1 要求。而 <code>base.css</code> 的 <code>button:focus-visible</code> 是全站唯一键盘焦点提示，
+    浅色底上很难看清焦点在哪。脚本的 <code>PAIRS</code> 没有这一项，所以一直「全部通过」。
+    <b>修复：</b>焦点环改用高 alpha 或实色（如 <code>color-mix(in srgb, var(--accent-strong) 70%, transparent)</code>），
+    并在 <code>PAIRS</code> 加 <code>{ fg:'--focus-ring', bg:'--bg', min:3.0 }</code>（脚本的 <code>composite()</code> 已支持 alpha）。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-26</span><span class="badge minor">MINOR</span> 校验脚本的覆盖面有结构性漏洞</h4>
+    <p class="loc"><code>scripts/check-tokens.mjs:22</code>、<code>:35-37</code>；<code>scripts/check-contrast.mjs:16-22</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/
+(f) =&gt; /\.(vue|css)$/.test(f) &amp;&amp; !f.includes(`${path.sep}themes${path.sep}`),</code></pre>
+    <p class="fld"><b>影响：</b>① <code>check-tokens</code> 只扫 <code>.vue/.css</code>，<code>useTheme.ts</code> 里 10 处 hex（含 <code>preview</code>/<code>windowBg</code>）
+    正在门禁之外，而它直接决定标题栏主题按钮的颜色；对宽度 / 高度类几何字面量也完全没有规则，组件里仍散落 24/28/32px。
+    ② <code>check-contrast</code> 的主题清单是手写的，新增主题不会自动纳入；同构校验只比 key 集合，重复定义会被 <code>Map</code> 静默覆盖。
+    <b>修复：</b>扫描范围加 <code>.ts</code>；主题清单改为读目录；<code>readVars</code> 检测重复键；补几何 px 白名单规则。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-27</span><span class="badge minor">MINOR</span> 配置页加载串行且失败静默；编辑弹窗复用上一个实例的状态</h4>
+    <p class="loc"><code>src/composables/useConfig.ts:62-73</code>、<code>:104-114</code>　<span class="badge verified">已核实</span></p>
+    <pre><code>platformTypes.value = await invoke&lt;PlatformTypeInfo[]&gt;('get_platform_types')
+} catch (e) {
+  console.error('加载平台类型失败:', e)
+...
+testResult.value = 'ok'</code></pre>
+    <p class="fld"><b>影响：</b>两个互不依赖的 IPC 串行等待；平台类型失败后下拉为空、<code>canSave</code> 恒 false，用户看到「保存」一直灰着却没有任何错误提示。
+    <code>openEditModal</code> 不重置 <code>showToken</code> / <code>testResult</code>：上一个实例点过「显示密钥」后，编辑另一个实例直接明文显示 token，
+    并且未测试就点亮「连接成功」。<b>修复：</b><code>Promise.all</code> 并行 + 失败 toast；<code>openEditModal</code> 内重置这两项状态。</p>
+  </article>
+
+  <article class="finding" data-sev="minor">
+    <h4><span class="fid">m-28</span><span class="badge minor">MINOR</span> 用过一次 @ 之后，每次按键都全量遍历文档</h4>
+    <p class="loc"><code>src/composables/useEditor.ts:377-392</code></p>
+    <pre><code>if (isMentionReplace || deletedSomething || lastMentionId !== null) {
+  let currentMentionId: string | null = null
+  e.state.doc.descendants((node: any) =&gt; {</code></pre>
+    <p class="fld"><b>影响：</b>mention 插入后 <code>lastMentionId</code> 长期非空，普通打字也走 <code>descendants</code> 全量 O(n) 扫描。
+    长笔记叠加每键 800ms 防抖重建 + 300ms 字数正则，是输入路径上最重的一段。
+    <b>修复：</b>缓存 mention 的 <code>pos</code>，用 <code>tr.mapping.map(pos)</code> 维护；只有 step 落在 mention 区间内才重扫。</p>
+  </article>
+
+  <h3>NIT</h3>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-01</span><span class="badge nit">NIT</span> save_note 用固定临时文件名，命令层没有串行化</h4>
+    <p class="loc"><code>src-tauri/src/commands/note.rs:39</code>、<code>:43</code>　<span class="badge verified">已核实</span></p>
+    <p class="fld"><b>影响：</b>前端 <code>inFlightSave</code> 串行是对的，当前唯一调用方也覆盖到了，所以现在没有实际损坏。
+    但 <code>save_note</code> 本身对「两个并发调用写同一个 <code>.note.json.tmp</code>」毫无防护，将来任何第二个调用点都会静默交错写坏。
+    <b>修复：</b>tmp 名加 pid + 单调计数，或 Rust 侧用一把 <code>tokio::sync::Mutex</code> 串行整段写-rename。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-02</span><span class="badge nit">NIT</span> 黄金测试在快照缺失时会用当前输出自动重建预期</h4>
+    <p class="loc"><code>src-tauri/src/adapters/test_helpers.rs:41-48</code></p>
+    <pre><code>} else {
+    std::fs::write(&amp;path, output)
+        .unwrap_or_else(|e| panic!("无法写入 golden 文件 {}: {}", path.display(), e));
+    panic!("Golden 文件不存在，已写入: {}...", path.display());</code></pre>
+    <p class="fld"><b>影响：</b>删掉某个 <code>expected_current</code> 快照再跑测试，就等于用当前（可能已坏的）输出重建预期，
+    下次全绿。任何一次「顺手删快照」都会让该 fixture 永久失去回归保护。
+    <b>修复：</b>只在 <code>SENSEND_UPDATE_GOLDEN=1</code> 时才写，否则直接 fail；并断言 11 个 fixture 都有快照。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-03</span><span class="badge nit">NIT</span> 列表项类型不匹配时静默 continue，整项内容丢弃且无日志</h4>
+    <p class="loc"><code>src-tauri/src/adapters/ir.rs:174-180</code></p>
+    <pre><code>let expected = match kind { ListKind::Task =&gt; "taskItem", _ =&gt; "listItem" };
+if item_type != expected { continue; }</code></pre>
+    <p class="fld"><b>影响：</b>粘贴 / 插件产生的畸形结构（如 <code>bulletList</code> 里混入 <code>taskItem</code>）会让该项连同子列表整段消失，无任何告警。
+    <b>修复：</b><code>log::warn!</code> 并走 <code>parse_list_item</code> 的兜底解析，它本来就能处理任意 item。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-04</span><span class="badge nit">NIT</span> 非 Windows 分支的 unprotect 没有 cfg 门控，且会静默返回明文</h4>
+    <p class="loc"><code>src-tauri/src/security.rs:25-52</code></p>
+    <pre><code>/// 非 Windows 平台暂不支持 DPAPI，原样返回明文（当前仅发布 Windows 包）
+#[cfg(not(windows))]
+Ok(secret.to_string())
+// unprotect 直接调用 dpapi::unprotect，但该模块整体是 #[cfg(windows)]</code></pre>
+    <p class="fld"><b>影响：</b>当前只发 Windows 包，属于埋着的跨平台坑。更麻烦的是 <code>protect</code> 的降级分支会静默把明文落盘，
+    一旦有人为跨平台编译打开它，安全模型就无声失效。<b>修复：</b>要么 <code>compile_error!</code> 明确仅支持 Windows，要么让非 Windows 的 <code>unprotect</code> 返回 Err，绝不返回明文。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-05</span><span class="badge nit">NIT</span> 内存修剪每次隐藏都 spawn 一个睡 10 秒的线程；快照到 OpenProcess 之间存在 PID 复用窗口</h4>
+    <p class="loc"><code>src-tauri/src/memory_trim.rs:54</code>、<code>:118</code></p>
+    <p class="fld"><b>影响：</b>连续 toggle 会累积睡眠线程（票号只让最后一次干活，前面的白睡）；PID 复用理论上会 trim 到无关进程（需同用户权限，概率极低）。
+    <b>修复：</b>改 <code>tauri::async_runtime::spawn</code> + <code>tokio::time::sleep</code>，并用 <code>AtomicBool</code> 保证同时只有一个待执行任务；
+    句柄打开后校验进程创建时间，或在注释写明取舍。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-06</span><span class="badge nit">NIT</span> ink.css 行尾与其余主题不一致；墨白主题色点与 --accent 不是同一个值</h4>
+    <p class="loc"><code>src/styles/themes/ink.css</code>；<code>src/composables/useTheme.ts:23</code></p>
+    <pre><code>{ id: 'ink', name: '墨白', preview: '#5A6570', windowBg: '#ffffff' },
+// ink.css:22
+--accent: #37424c;</code></pre>
+    <p class="fld"><b>影响：</b>① <code>ink.css</code> 本次改为 LF 且缺结尾换行，git 已告警会被 autocrlf 改写，下次 checkouts 产生整文件 diff 噪声；
+    ② <code>preview</code> 的 #5A6570 既不是 <code>--accent</code> 也不是 <code>--accent-fill</code>，只存在于 TS 里，且因在门禁扫描范围外无人约束。
+    <b>修复：</b>统一行尾并补结尾换行（或加 <code>.gitattributes</code>）；<code>preview</code> 直接取 <code>--accent</code> 值或改为从 CSS 变量读取。</p>
+  </article>
+
+  <article class="finding" data-sev="nit">
+    <h4><span class="fid">n-07</span><span class="badge nit">NIT</span> FooterBar 的 charCount 是死 prop；清空按钮二次确认时 aria-label 不随状态更新</h4>
+    <p class="loc"><code>src/components/FooterBar.vue:12</code>、<code>:148</code></p>
+    <pre><code>charCount: number
+:title="confirmingClear ? '再次点击确认清空' : '清空笔记'" aria-label="清空笔记"</code></pre>
+    <p class="fld"><b>影响：</b><code>charCount</code> 声明后模板从未使用；进入二次确认后 <code>title</code> 变了但 <code>aria-label</code> 恒为「清空笔记」，
+    读屏用户不知道状态已变。<b>修复：</b>删掉死 prop；把 <code>aria-label</code> 也做成动态。</p>
+  </article>
+</section>
+
+<section id="positive">
+  <h2>四、明确无问题的部分</h2>
+  <p>这些不是「没看」，而是核查后确认成立，后续改动别把它们改坏：</p>
+  <ul>
+    <li><b>CSP 收紧到位</b>：<code>script-src 'self'</code>，无 <code>unsafe-inline</code>/<code>unsafe-eval</code>，<code>object-src 'none'</code>、
+    <code>base-uri 'self'</code>、<code>connect-src</code> 仅 <code>ipc:</code> 与本机 IPC。笔记里混进 <code>&lt;img onerror&gt;</code> 也跑不起脚本，外带通道被堵死。</li>
+    <li><b>opener 无法被当任意程序启动器</b>：ACL 只放行 <code>mailto / tel / http / https</code>，未授予 <code>open-path</code>，
+    <code>file:</code> 与自定义协议会被拒。</li>
+    <li><b>渲染层拿不到配置文件直读通道</b>：capabilities 未授予 <code>store:*</code> / <code>fs:*</code>，凭证只能经 Rust 命令中转并在边界解密。</li>
+    <li><b>笔记落盘与退出顺序正确</b>：<code>note.rs</code> 走 tmp → <code>sync_all</code> → rename，失败清理 tmp；
+    前端退出先 <code>doSave</code> 再等在途 <code>inFlightSave</code> 才 <code>request_quit</code>，<code>app.exit(0)</code> 不会截断原子写。</li>
+    <li><b>锁干净</b>：全项目只有 <code>updater.rs</code> 一个 <code>tokio::sync::Mutex</code>，没有 std Mutex 跨 <code>await</code> 持有，无死锁 / poison 面。</li>
+    <li><b>主题体系同构</b>：五套主题各 39 个变量、key 集合逐项一致；本轮删除的 <code>--btn-radius</code> / <code>--transition-fast</code> /
+    <code>--accent-hover</code> 全库 0 引用（grep 实证），删除安全。</li>
+    <li><b>前后端契约一致</b>：<code>PlatformInstance</code> 等结构两侧均 snake_case，命令参数 camelCase 与 Tauri 2 默认映射一致，逐项核对无错位。</li>
+    <li><b>无注入面</b>：全项目无 <code>v-html</code>；唯一 <code>innerHTML</code> 是剪贴板 HTML 经 TipTap schema 解析后 <code>insertContent</code>，不是 DOM 注入。</li>
+    <li><b>诊断能力已补上</b>：<code>tauri-plugin-log</code> 确实在插件链首位初始化（LogDir + 512KB + KeepOne），
+    <code>log::</code> 调用不再落空，且日志不会无限增长。</li>
+    <li><b>Markdown 转义有底</b>：表格单元格先转 <code>\</code> 再转 <code>|</code>，代码围栏按「最长反引号串 + 1」动态取长度，均有测试锁定。</li>
+  </ul>
+</section>
+
+<section id="testing">
+  <h2>五、测试覆盖盲区</h2>
+  <p>转换层的测试密度明显高于发送层：前者有黄金用例与缺陷锁定断言，后者一条测试都没有。真要出线上事故，大概率不在字符切片的边角，而在分片写入撞限流（M-11）这类场景。</p>
+  <table>
+    <thead><tr><th style="width:210px">盲区</th><th>具体情况</th></tr></thead>
+    <tbody>
+      <tr><td>HTTP 与分片</td><td><code>request</code> / 分片发送 / 401·403·404·429·5xx / 部分失败 / <code>resolve_target</code> 三步探测，全部无测试。</td></tr>
+      <tr><td>ID 解析</td><td>飞书 <code>#</code> 锚点、Notion 带连字符 UUID、wiki URL 判定，均无用例；<code>resolve_notion_id</code> 与 <code>resolve_flowus_id</code> 仅后者有测试。</td></tr>
+      <tr><td>表格结构</td><td>多段样式单元格、参差行、单元格内多段落、空表 / 空单元格，均无用例；FlowUs 现有断言反而固化了错误结构（M-09）。</td></tr>
+      <tr><td>超长内容</td><td>没有 &gt;2000 字符正文、代码块、标题的用例，M-08 这类「整篇 400」不会被现有测试发现。</td></tr>
+      <tr><td>快照矩阵</td><td>四平台共用同一批 11 个 fixture，最大 836 字节；无空文档、mention、3 层以上嵌套、blockquote 内嵌列表。</td></tr>
+      <tr><td>快照自证</td><td>缺快照即写当前输出（n-02），黄金测试可被「重新生成」绕过。</td></tr>
+      <tr><td>前端</td><td><code>composables/</code> 无任何单测；自动保存、快捷键解析、mention 同步这些纯逻辑完全可以单测。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="diff">
+  <h2>六、未提交改动逐文件结论</h2>
+  <p>工作区 13 个源码文件 + 1 个 docx 有改动（约 48 行）。整体方向是「图标尺寸归一 + 语义 token 收口 + 墨白主题调色」，没有引入回归；两处不是严格等价，已在 NIT 记录。</p>
+  <table>
+    <thead><tr><th style="width:230px">文件</th><th>改动性质</th><th style="width:150px">结论</th></tr></thead>
+    <tbody>
+      <tr><td>ConfigWindow.vue</td><td>4 处 SVG 图标 13→14</td><td>无问题</td></tr>
+      <tr><td>FontManager.vue</td><td>2 处 SVG 13→14</td><td>无问题（既有模态语义缺口见 m-19）</td></tr>
+      <tr><td>FooterBar.vue</td><td>图标 10→12；<code>--btn-radius</code>→<code>--radius-sm</code>；<code>--transition-fast</code>→<code>--dur-fast</code></td><td>圆角等价；过渡 0.2s→120ms 略快，非严格等价</td></tr>
+      <tr><td>TitleBar.vue</td><td>图标 13→14；2 处圆角、2 处过渡同上</td><td>同上；双菜单问题在同文件但不是本次引入</td></tr>
+      <tr><td>ToastLayer.vue</td><td>关闭图标 10→12</td><td>无问题（aria-label 与对比度问题仍在 m-20）</td></tr>
+      <tr><td>useTheme.ts</td><td>墨白 preview #1a1a1a→#5A6570</td><td>与 <code>--accent</code> 不一致（n-06）</td></tr>
+      <tr><td>base.css</td><td>删除 <code>--btn-radius</code>、<code>--transition-fast</code></td><td>grep 0 引用，安全</td></tr>
+      <tr><td>editor.css</td><td>hr 混色 40%→60%；徽标字号 12→11</td><td>无问题（hr 更清晰，11px 与 <code>--text-2xs</code> 一致）</td></tr>
+      <tr><td>dark / light / tech / wenyi.css</td><td>删除 <code>--accent-hover</code></td><td>grep 0 引用，安全</td></tr>
+      <tr><td>ink.css</td><td>58 行改值（石墨黑→墨灰蓝、灰度冷调、阴影基色、滚动条）+ 行尾 LF / 无结尾换行</td><td>色值方向合理且对比度全过；行尾需统一（n-06）</td></tr>
+      <tr><td>设计规范 docx</td><td>二进制，约 +27KB</td><td>无法逐行审阅，需以文档条目为准</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="method">
+  <h2>七、评审范围与方法</h2>
+  <p><b>覆盖范围</b>：<code>src/</code> 全部 27 个文件（5,058 行）与 <code>src-tauri/src/</code> 全部 18 个 Rust 文件（5,138 行），
+  外加 <code>tauri.conf.json</code>、<code>Cargo.toml</code>、<code>capabilities/default.json</code>、<code>scripts/</code> 两个校验脚本与 <code>fixtures/</code> 结构。
+  排除 <code>node_modules</code>、<code>src-tauri/target</code>、<code>dist</code> 与本仓库外的运营物料。</p>
+  <p><b>方法</b>：按四个模块并行审查（Rust 核心与安全、格式适配层、前端逻辑层、组件与样式），主审对全部 CRITICAL / MAJOR
+  逐条回到源码复核，并对可疑结论做反证：查依赖源码（tauri-plugin-store 的 <code>save()</code>）、
+  查构建特性指纹（<code>target/debug/.fingerprint/tauri-*/lib-tauri.json</code>）、
+  grep 确认删除项无残留、实跑两个校验脚本（tokens 12 文件通过；对比度 5 主题 × 12 组全 PASS）。</p>
+  <p><b>本次未做</b>：未执行 <code>cargo test</code> 与 <code>npm run build</code>（只读评审，避免占用构建目录）；
+  未做真机抓包，因此 M-09 的平台实际反应、m-07 的日期时区、飞书 / FlowUs 2000 字符上限均标为「待验证」，报告内已写验证方法。</p>
+  <p class="note">补充提醒：本轮修完 M-01 后需要一次冷启动冒烟（CSP 与新增 asset 协议同时生效）；修完 M-04 后建议手动造一次
+  「写配置时强制结束进程」，确认 <code>config.json</code> 不再变空。</p>
+</section>
+
+<footer>
+  Sensend 代码评审报告 · 2026-11-16 · 只读评审，未改动任何源码
+</footer>
+
+</div>
+<script>
+  (function () {
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.toolbar button'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('article.finding'));
+    function apply(filter) {
+      cards.forEach(function (card) {
+        card.style.display = (filter === 'all' || card.getAttribute('data-sev') === filter) ? '' : 'none';
+      });
+      buttons.forEach(function (btn) {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-filter') === filter));
+      });
+    }
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () { apply(btn.getAttribute('data-filter')); });
+    });
+    window.addEventListener('beforeprint', function () { apply('all'); });
+  })();
+</script>
+</body>
+</html>

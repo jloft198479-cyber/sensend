@@ -1,0 +1,5 @@
+#!/bin/sh
+# 文档闸：提交前检查 docs 断链 / 绝对路径 / 版本头 / 索引对账
+# 启用：git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+npm run -s check:docs || exit 1

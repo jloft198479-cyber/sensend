@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设计评审 · @ 列表与平台管理页 · Sensend 0.5.1</title>
+<style>
+  /* ══════════ 版式系统（评审报告自己的壳，不是产品 UI） ══════════ */
+  :root{
+    --paper:#f3f0e8;
+    --paper-2:#eae6db;
+    --card:#fffdf8;
+    --ink:#17150f;
+    --ink-2:#4c473c;
+    --ink-3:#7d7668;
+    --rule:#d7d0bf;
+    --rule-soft:#e5dfd1;
+    --red:#a8342a;
+    --red-soft:#f6e9e6;
+    --green:#1c6446;
+    --green-soft:#e7f0eb;
+    --amber:#8a6416;
+    --amber-soft:#f6efdd;
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+    --sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",ui-sans-serif,system-ui,sans-serif;
+    --serif:Georgia,"Songti SC",SimSun,serif;
+    --shadow:0 1px 0 rgba(23,21,15,.04),0 18px 40px -28px rgba(23,21,15,.5);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 12% -10%, #fffdf7 0%, transparent 60%),
+      repeating-linear-gradient(0deg, rgba(23,21,15,.014) 0 1px, transparent 1px 3px),
+      var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.72;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:#d9e8df;color:var(--ink)}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 32px 120px}
+  a{color:inherit}
+
+  /* ── 刊头 ── */
+  .masthead{padding:64px 0 36px;border-bottom:1px solid var(--rule)}
+  .kicker{
+    display:flex;align-items:center;gap:12px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--ink-3);
+  }
+  .kicker::after{content:"";flex:1;height:1px;background:var(--rule)}
+  h1{
+    margin:22px 0 0;
+    font-size:clamp(32px,5.2vw,54px);
+    line-height:1.06;
+    letter-spacing:-.025em;
+    font-weight:800;
+  }
+  h1 em{font-style:normal;position:relative;white-space:nowrap}
+  h1 em::after{
+    content:"";position:absolute;left:-2px;right:-2px;bottom:.06em;height:.34em;
+    background:rgba(168,52,42,.13);z-index:-1;
+  }
+  .dek{margin:18px 0 0;max-width:46em;color:var(--ink-2);font-size:17px;line-height:1.75}
+  .byline{
+    display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;
+    font-family:var(--mono);font-size:11.5px;color:var(--ink-3);letter-spacing:.02em;
+  }
+  .byline b{color:var(--ink-2);font-weight:600}
+
+  /* ── 判断条 ── */
+  .verdict{
+    display:grid;gap:0;margin:34px 0 0;border:1px solid var(--ink);background:var(--card);
+  }
+  .verdict-row{
+    display:grid;grid-template-columns:88px 1fr;gap:20px;
+    padding:16px 20px;border-bottom:1px solid var(--rule-soft);
+  }
+  .verdict-row:last-child{border-bottom:0}
+  .vtag{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-3);padding-top:4px;
+  }
+  .verdict-row p{margin:0;font-size:15.5px;line-height:1.7}
+  .verdict-row strong{font-weight:700}
+  .hl-red{background:linear-gradient(transparent 62%, rgba(168,52,42,.16) 62%)}
+  .hl-green{background:linear-gradient(transparent 62%, rgba(28,100,70,.16) 62%)}
+
+  /* ── 数字带 ── */
+  .figures{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);margin:26px 0 0}
+  .fig{background:var(--card);padding:16px 18px 18px}
+  .fig .n{font-family:var(--serif);font-size:30px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .fig .n small{font-size:14px;font-family:var(--sans);color:var(--ink-3);margin-left:2px;letter-spacing:0}
+  .fig .l{font-size:12px;color:var(--ink-3);margin-top:6px;line-height:1.5}
+  .fig .l b{color:var(--ink-2);font-weight:600}
+
+  /* ── 章节 ── */
+  section{margin-top:76px;scroll-margin-top:76px}
+  .sec-head{display:flex;align-items:baseline;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+  .sec-num{font-family:var(--serif);font-size:15px;color:var(--ink-3);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  h2{margin:0;font-size:25px;letter-spacing:-.015em;font-weight:800;line-height:1.3}
+  h3{margin:38px 0 12px;font-size:16.5px;font-weight:700;letter-spacing:-.005em}
+  .lede{margin:16px 0 0;color:var(--ink-2);max-width:44em}
+  p{margin:12px 0 0}
+  .small{font-size:13px;color:var(--ink-3);line-height:1.65}
+  code{font-family:var(--mono);font-size:.88em;background:rgba(23,21,15,.05);padding:1px 5px;border-radius:3px}
+  .caveat{
+    display:flex;gap:10px;align-items:flex-start;
+    margin-top:14px;padding:11px 14px;background:var(--amber-soft);
+    border-left:3px solid var(--amber);font-size:13px;color:#5c470f;line-height:1.6;
+  }
+  .caveat b{flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding-top:2px}
+
+  /* ── 瀑布图 ── */
+  .waterfall{margin:26px 0 0;border:1px solid var(--rule);background:var(--card);padding:22px 22px 18px}
+  .wf-row{display:grid;grid-template-columns:210px 1fr 92px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--rule-soft)}
+  .wf-row:last-of-type{border-bottom:0}
+  .wf-name{font-size:13.5px;line-height:1.4}
+  .wf-name i{display:block;font-style:normal;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-top:2px}
+  .wf-bar{position:relative;height:16px;background:rgba(23,21,15,.055);overflow:hidden}
+  .wf-bar i{position:absolute;inset:0 auto 0 0;height:100%;background:var(--ink);opacity:.78}
+  .wf-bar i.hot{background:var(--red)}
+  .wf-ms{font-family:var(--mono);font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .wf-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--ink)}
+  .wf-total span{font-size:13px;color:var(--ink-3)}
+  .wf-total b{font-family:var(--serif);font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wf-total b em{font-style:normal;font-size:13px;font-family:var(--sans);color:var(--red);margin-left:8px;letter-spacing:0}
+
+  /* ── 对照双栏（图 + 说明） ── */
+  .board{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:26px;
+    margin-top:24px;align-items:start;
+  }
+  @media (max-width:860px){ .board{grid-template-columns:1fr} }
+
+  /* ── 模拟器外框 ── */
+  .col-fig{position:sticky;top:18px;align-self:start}
+  .seg-bar{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+  .seg-bar .seg{margin-top:0}
+  .seg-hint{font-size:11px;color:var(--ink-3);font-family:var(--mono);letter-spacing:.01em}
+  .sim{
+    position:relative;border:1px solid var(--rule);background:var(--paper-2);
+    padding:22px 18px;display:flex;justify-content:center;
+  }
+  .seg{display:inline-flex;border:1px solid var(--ink);margin-top:14px}
+  .seg button{
+    appearance:none;border:0;background:transparent;color:var(--ink-2);
+    font-family:var(--sans);font-size:12.5px;padding:6px 14px;cursor:pointer;
+    border-right:1px solid var(--rule);
+  }
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+  /* ══════════ 产品 UI 复刻（真实 token） ══════════ */
+  .mk{
+    --bg:#fff;--bg-page:#f8f9fa;--fg:#333;--fg2:#666;--muted:#6B6B6B;
+    --accent:#2CAF68;--accent-strong:#1B7F4B;--accent-light:#EAF7EF;
+    --border:rgba(0,0,0,.08);--hover:rgba(0,0,0,.06);--gray:#f4f4f5;--inputbg:#fafafa;
+    --danger:#C0271F;--dangerbg:#fef2f2;
+    --p-local:#94a3b8;--p-notion:#37352f;--p-flowus:#2CAF68;--p-lark:#3370ff;
+    font-family:var(--sans);color:var(--fg);
+    width:264px;background:var(--bg);border:1px solid var(--border);
+    border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);
+    padding:8px 4px;position:relative;
+  }
+  .mk-row{
+    display:flex;align-items:center;gap:8px;width:100%;height:28px;padding:0 8px;
+    border:0;background:transparent;border-radius:6px;cursor:pointer;text-align:left;
+    font-family:inherit;font-size:13px;color:var(--fg);white-space:nowrap;
+  }
+  .mk-row:hover{background:var(--hover)}
+  .mk-row.sel{background:var(--hover);box-shadow:inset 0 0 0 1px rgba(44,175,104,.35)}
+  .mk-ico{
+    width:20px;height:20px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:9px;font-weight:700;color:#fff;line-height:1;background:var(--p-local);
+  }
+  .mk-ico.flowus{background:var(--p-flowus)}
+  .mk-ico.notion{background:var(--p-notion)}
+  .mk-ico.lark{background:var(--p-lark)}
+  .mk-ico.cn{font-size:10px}
+  .mk-name{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  .mk-type{margin-left:auto;font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+  .mk-row.on .mk-name{color:var(--accent-strong)}
+  .mk-row.on .mk-type{color:var(--accent-strong);font-weight:600}
+  .mk-check{width:10px;height:10px;flex:none}
+
+  /* 建议版 */
+  .mk.v2{padding:6px 4px 8px;width:280px}
+  .mk.v2 .mk-row{height:30px;gap:9px}
+  .mk.v2 .mk-ico{width:18px;height:18px;border-radius:5px;font-size:9px}
+  .mk.v2 .mk-name{font-size:13px}
+  .mk-badge{
+    margin-left:auto;font-size:10.5px;line-height:1;color:var(--muted);
+    background:var(--gray);border-radius:4px;padding:3px 5px;letter-spacing:.01em;
+  }
+  .mk.v2 .mk-row.cur{background:var(--accent-light)}
+  .mk.v2 .mk-row.cur::before{
+    content:"";position:absolute;left:4px;width:3px;height:20px;border-radius:2px;
+    background:var(--accent-strong);
+  }
+  .mk.v2 .mk-row.cur{padding-left:12px}
+  .mk.v2 .mk-row.cur .mk-name{color:var(--accent-strong)}
+  .mk-cur-tag{
+    font-size:9.5px;line-height:1;color:var(--accent-strong);background:#fff;
+    border:1px solid rgba(27,127,75,.28);border-radius:3px;padding:2.5px 4px;flex:none;
+  }
+  .mk-sep{height:1px;background:var(--border);margin:4px 8px}
+  .mk-group{
+    font-size:9.5px;letter-spacing:.08em;color:var(--muted);padding:5px 10px 4px;
+    font-weight:600;
+  }
+  .mk-tip{
+    display:flex;gap:8px;align-items:center;padding:6px 10px 2px;border-top:1px solid var(--border);
+    margin-top:4px;font-size:10px;color:var(--muted);
+  }
+  .mk-tip kbd{
+    font-family:var(--mono);font-size:9.5px;border:1px solid var(--border);
+    border-bottom-width:1.5px;border-radius:3px;padding:0 3px;background:#fff;
+  }
+  .mk-query{
+    display:flex;align-items:center;gap:6px;padding:5px 10px 7px;font-size:12px;color:var(--fg2);
+  }
+  .mk-query b{font-weight:700;color:var(--fg)}
+  .mk-hit{background:rgba(44,175,104,.18);border-radius:2px;padding:0 1px}
+  .mk-empty{
+    padding:14px 12px;font-size:12px;color:var(--muted);line-height:1.6;
+  }
+  .mk-empty b{display:block;color:var(--fg);font-size:12.5px;margin-bottom:3px;font-weight:600}
+  .mk-empty button{
+    margin-top:8px;border:0;background:var(--accent-strong);color:#fff;font-family:inherit;
+    font-size:11.5px;padding:4px 10px;border-radius:5px;cursor:pointer;
+  }
+
+  /* 笔记上下文（@ 列表在编辑器里的样子） */
+  .note{
+    width:340px;background:#fff;border:1px solid var(--border);border-radius:10px;
+    box-shadow:0 10px 30px -18px rgba(0,0,0,.4);overflow:hidden;
+  }
+  .note-in{padding:12px 14px 10px;font-size:12px;color:var(--muted);font-family:var(--sans)}
+  .note-line{font-size:13px;color:var(--fg);margin-top:6px;line-height:1.7}
+  .note-caret{display:inline-block;width:1.5px;height:14px;background:var(--accent-strong);vertical-align:-2px;margin-left:1px}
+  .note-foot{
+    display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);
+    padding:7px 10px;background:#fff;
+  }
+  .note-chip{
+    font-size:11px;color:var(--accent-strong);background:var(--accent-light);
+    border-radius:5px;padding:3px 7px;font-weight:600;
+  }
+
+  /* 管理窗复刻 */
+  .win{
+    --bg:#fff;--bg-page:#f8f9fa;--fg:#333;--fg2:#666;--muted:#6B6B6B;
+    --accent-strong:#1B7F4B;--accent-light:#EAF7EF;--border:rgba(0,0,0,.08);
+    --gray:#f4f4f5;--danger:#C0271F;--dangerbg:#fef2f2;
+    width:420px;height:580px;background:var(--bg-page);position:relative;overflow:hidden;
+    font-family:var(--sans);color:var(--fg);display:flex;flex-direction:column;
+    box-shadow:0 18px 44px -22px rgba(0,0,0,.5), 0 0 0 1px rgba(0,0,0,.1);
+  }
+  .win-bar{
+    height:44px;flex:none;background:var(--accent-light);border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 14px 0 16px;
+  }
+  .win-bar.left{justify-content:space-between}
+  .win-title{font-size:13px;font-weight:700;letter-spacing:.01em;color:var(--fg)}
+  .win-btn{
+    height:32px;padding:0 16px;min-width:148px;border:0;border-radius:8px;
+    background:var(--accent-strong);color:#fff;font-family:inherit;font-size:13px;font-weight:600;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .win-btn.ghost{background:var(--gray);color:var(--fg2);min-width:auto}
+  .win-x{
+    width:28px;height:28px;border:0;background:transparent;color:var(--muted);
+    display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:14px;
+  }
+  .win-body{flex:1;overflow:hidden;padding:16px 20px}
+  .win-empty{
+    height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:6px;color:var(--muted);font-size:13px;text-align:center;
+  }
+  .win-empty .ic{width:28px;height:28px;border:1.5px solid #d4d4d8;border-radius:4px;position:relative;margin-bottom:6px}
+  .win-empty .ic::before,.win-empty .ic::after{content:"";position:absolute;background:#d4d4d8}
+  .win-empty .ic::before{left:5px;right:5px;top:12px;height:1.5px}
+  .win-empty .ic::after{top:5px;bottom:5px;left:12px;width:1.5px}
+  .win-empty .h{font-weight:500;color:var(--fg2);font-size:13px}
+  .win-empty .s{font-size:11.5px;color:#9a9a9a}
+
+  .card{
+    background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;
+    display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;
+  }
+  .card .nm{font-size:13px;font-weight:600}
+  .card .meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:2px}
+  .tag{height:18px;line-height:18px;padding:0 6px;font-size:11px;font-weight:600;color:var(--accent-strong);background:var(--accent-light);border-radius:4px}
+  .acts{display:flex;gap:4px}
+  .ico-btn{width:28px;height:28px;border:0;background:transparent;color:var(--muted);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .ico-btn.red{color:#b9b2a6}
+
+  /* 建议版管理页 */
+  .win.v2 .win-bar{padding-right:10px}
+  .win.v2 .win-btn{min-width:auto;padding:0 12px;font-size:12.5px}
+  .win.v2 .win-x{margin-left:14px}
+  .row2{
+    display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);
+    border-radius:8px;padding:9px 10px;margin-bottom:6px;position:relative;
+  }
+  .row2.cur{border-color:rgba(27,127,75,.35);background:#fbfefc}
+  .row2 .mk-ico{width:20px;height:20px}
+  .row2 .nm{font-size:13px;font-weight:600;line-height:1.3}
+  .row2 .meta{font-size:10.5px;color:var(--muted);display:flex;gap:6px;align-items:center;margin-top:1px}
+  .dot{width:5px;height:5px;border-radius:50%;background:#2f9e64;display:inline-block}
+  .dot.warn{background:#c99a2e}
+  .dot.off{background:#b9b2a6}
+  .row2 .right{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none}
+  .link{font-size:11.5px;color:var(--fg2);background:transparent;border:0;font-family:inherit;padding:2px 4px;cursor:pointer}
+  .link.red{color:#a8443a}
+  .sk{background:linear-gradient(90deg,#eee 25%,#f6f6f6 37%,#eee 63%);background-size:400% 100%;animation:sk 1.3s ease-in-out infinite;border-radius:4px;height:10px}
+  @keyframes sk{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  .sk-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:13px 10px;margin-bottom:6px}
+
+  /* ── 问题清单 ── */
+  .issues{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--rule)}
+  .issue{
+    display:grid;grid-template-columns:34px 1fr auto;gap:14px;align-items:start;
+    padding:14px 8px 14px 4px;border-bottom:1px solid var(--rule-soft);cursor:pointer;
+    transition:background .12s ease;
+  }
+  .issue:hover{background:rgba(255,255,255,.6)}
+  .issue.lit{background:#fff}
+  .pin-n{
+    width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;
+    font-family:var(--mono);font-size:11px;display:flex;align-items:center;justify-content:center;
+    margin-top:1px;transition:background .12s ease;
+  }
+  .issue.lit .pin-n{background:var(--red)}
+  .issue h4{margin:0;font-size:14.5px;font-weight:700;line-height:1.5;letter-spacing:-.003em}
+  .issue p{margin:4px 0 0;font-size:13px;color:var(--ink-2);line-height:1.65}
+  .issue .ev{
+    display:inline-block;margin-top:6px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+    background:rgba(23,21,15,.045);padding:2px 6px;border-radius:3px;
+  }
+  .sev{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;padding:2px 6px;border-radius:2px;
+    white-space:nowrap;margin-top:2px;
+  }
+  .sev.h{background:var(--red);color:#fff}
+  .sev.m{background:var(--amber);color:#fff}
+  .sev.l{background:transparent;color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--rule)}
+
+  /* 图上的热区圈：点问题 → 对应位置亮一下 */
+  [data-hs]{position:relative;transition:outline-color .14s ease, box-shadow .14s ease}
+  [data-hs].hs-on{outline:1.5px dashed var(--red);outline-offset:2px;box-shadow:0 0 0 4px rgba(168,52,42,.09)}
+
+  /* ── 重播 ── */
+  .replay{margin-top:26px;border:1px solid var(--ink);background:var(--card)}
+  .replay-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--rule-soft)}
+  .replay-head span{font-size:13px;font-weight:600}
+  .win.bad{outline:3px solid var(--red);outline-offset:4px;transition:outline-color .1s linear}
+  .replay-stage{
+    position:relative;display:flex;justify-content:center;padding:22px;background:var(--paper-2);
+    min-height:392px;align-items:flex-start;
+  }
+  .replay-scale{transform:scale(.62);transform-origin:top center;height:360px}
+  .phase{
+    position:absolute;left:16px;bottom:14px;font-family:var(--mono);font-size:11px;
+    color:var(--ink-2);background:rgba(255,253,248,.92);border:1px solid var(--rule);
+    padding:4px 8px;letter-spacing:.02em;
+  }
+  .timeline{padding:12px 16px 16px;border-top:1px solid var(--rule-soft)}
+  .tbar{height:4px;background:rgba(23,21,15,.08);position:relative;overflow:hidden}
+  .tbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red);transition:width .1s linear}
+  .tmarks{display:flex;justify-content:space-between;margin-top:7px;font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+
+  /* ── 表格 ── */
+  .tbl{width:100%;border-collapse:collapse;margin-top:20px;font-size:13.5px}
+  .tbl caption{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding-bottom:8px}
+  .tbl th{
+    text-align:left;font-weight:600;font-size:11.5px;color:var(--ink-3);letter-spacing:.03em;
+    padding:8px 10px;border-bottom:1px solid var(--ink);
+  }
+  .tbl td{padding:11px 10px;border-bottom:1px solid var(--rule-soft);vertical-align:top;line-height:1.6}
+  .tbl tr:hover td{background:rgba(255,255,255,.5)}
+  .tbl .num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+  .tbl .step{font-weight:700}
+  .tbl .step small{display:block;font-weight:400;color:var(--ink-3);font-size:11.5px;margin-top:2px;white-space:nowrap}
+
+  /* ── 代码块 ── */
+  .code{
+    margin-top:14px;background:#1b1a16;color:#e8e3d6;border-radius:6px;padding:16px 18px;
+    font-family:var(--mono);font-size:12px;line-height:1.75;overflow:auto;
+    white-space:pre;tab-size:2;
+  }
+  .code .c{color:#8b8577}
+  .code .k{color:#e6b273}
+  .code .s{color:#9dc08b}
+
+  ul.plain{margin:12px 0 0;padding-left:20px}
+  ul.plain li{margin:7px 0;color:var(--ink-2);font-size:14px;line-height:1.7}
+  ul.plain li b{color:var(--ink)}
+
+  .foot{margin-top:80px;padding-top:18px;border-top:1px solid var(--rule);font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+  @media (max-width:700px){
+    .wrap{padding:0 18px 80px}
+    .figures{grid-template-columns:repeat(2,1fr)}
+    .wf-row{grid-template-columns:1fr;gap:6px}
+    .wf-ms{text-align:left}
+    .verdict-row{grid-template-columns:1fr;gap:6px}
+    .win{width:100%;max-width:420px}
+    .replay-scale{transform:scale(.5)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ═══════════ 刊头 ═══════════ -->
+  <header class="masthead">
+    <div class="kicker">设计评审 · Sensend 0.5.1 · 2026-11-17</div>
+    <h1>打开管理页要等，<br>不是因为它<em>大</em>，是因为它<em>重</em>。</h1>
+    <p class="dek">
+      三个输入框的配置页，启动时要把整个编辑器（含排版引擎、20 个字体文件）一起重新装进一台新的浏览器里。
+      而 @ 列表的问题不在视觉精细度，在<strong>它没把用户最关心的三件事</strong>——"我现在发给谁、能搜到吗、没有怎么办"——说清楚。
+    </p>
+    <div class="byline">
+      <span>范围：<b>@ 目标列表</b> · <b>平台管理页</b> · 关联的 3 处启动逻辑</span>
+      <span>方法：<b>源码走查 + 构建产物体积测量</b></span>
+      <span>产出：<b>诊断 + 三档方案（未改任何代码）</b></span>
+    </div>
+
+    <div class="verdict">
+      <div class="verdict-row">
+        <div class="vtag">诊断</div>
+        <p>延迟<strong>不是渲染慢</strong>。是每次点"管理"都在<strong class="hl-red">新建一个 WebView2 窗口</strong>，并让这个窗口把 <strong>689 KB 的编辑器主包</strong>重新解析一遍——只为了画 4 个输入框。</p>
+      </div>
+      <div class="verdict-row">
+        <div class="vtag">业余感</div>
+        <p>真正让人皱眉的不是"慢"，是慢的时候屏幕上有三件事在错：<strong>白窗</strong>、<strong>空态误闪</strong>（明明有配置却先显示"还没有配置任何页面"）、<strong>深色主题先闪浅色</strong>。这三处都能在不动架构的前提下修掉。</p>
+      </div>
+      <div class="verdict-row">
+        <div class="vtag">能用性</div>
+        <p>@ 列表里找到了 <strong class="hl-red">2 个真 bug</strong>：输入中文平台名（如"飞书"）<strong>永远搜不到</strong>；一个实例都没有时，它仍然弹出一个"无匹配平台"的空壳，而不是告诉你去配置。</p>
+      </div>
+    </div>
+
+    <div class="figures">
+      <div class="fig">
+        <div class="n">689<small>KB</small></div>
+        <div class="l">管理页被迫加载的<br><b>入口 JS</b>（含排版引擎）</div>
+      </div>
+      <div class="fig">
+        <div class="n">0<small></small></div>
+        <div class="l">每次打开都是新窗口<br><b>复用次数为 0</b></div>
+      </div>
+      <div class="fig">
+        <div class="n">3<small>处</small></div>
+        <div class="l">打开时肉眼可见的<br><b>闪 / 误报</b></div>
+      </div>
+      <div class="fig">
+        <div class="n">2<small>个</small></div>
+        <div class="l">@ 列表里的<br><b>真 bug</b></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════ 01 打开慢 ═══════════ -->
+  <section id="slow">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2>打开慢：这笔钱花在哪</h2>
+    </div>
+
+    <p class="lede">
+      一次点击"管理"，背后是五段串行工作。注意第二段——它跟"配置页"没有任何关系，但每次都要付。
+    </p>
+
+    <figure class="waterfall">
+      <div class="wf-row">
+        <div class="wf-name">新建 WebView2 窗口 + 渲染进程<i>open_config_window → .build()</i></div>
+        <div class="wf-bar"><i class="hot" style="width:100%"></i></div>
+        <div class="wf-ms">200–400ms</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-name">解析入口 JS（含 TipTap / ProseMirror）<i>dist/assets/index-*.js · 689 KB</i></div>
+        <div class="wf-bar"><i class="hot" style="width:60%"></i></div>
+        <div class="wf-ms">40–80ms</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-name">等主题回话才挂载<i>main.ts → initTheme() → invoke('get_theme')</i></div>
+        <div class="wf-bar"><i style="width:14%"></i></div>
+        <div class="wf-ms">5–15ms</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-name">拉配置页自己的分包<i>ConfigWindow-*.js · 12 KB</i></div>
+        <div class="wf-bar"><i style="width:20%"></i></div>
+        <div class="wf-ms">10–20ms</div>
+      </div>
+      <div class="wf-row">
+        <div class="wf-name">读配置 + 逐条解密凭证<i>list_platform_instances（DPAPI）</i></div>
+        <div class="wf-bar"><i style="width:16%"></i></div>
+        <div class="wf-ms">5–20ms</div>
+      </div>
+      <div class="wf-total">
+        <span>点击 → 列表可操作（推演量级）</span>
+        <b>约 0.3–0.55 秒<em>且每次都是冷启动</em></b>
+      </div>
+    </figure>
+
+    <div class="caveat">
+      <b>口径</b>
+      <div>上面的毫秒是<strong>按调用链与产物体积推得的量级，不是真机录屏</strong>。第 05 节给了打点方法，跑一次就能把"估算"换成"实测"，验收也按实测数字判。产物体积（689 KB / 12 KB / 20 个字体文件 280 KB）是直接量的，不是估的。</div>
+    </div>
+
+    <h3>为什么"再打开一次"也不会变快</h3>
+    <p>
+      管理窗的关闭走的是系统默认行为——<strong>销毁</strong>。只有主窗被拦下来改成了隐藏（<code>lib.rs:154</code> 里那段 <code>if window.label() == "main"</code>）。
+      所以第 100 次打开和第 1 次一样贵。这不是"没优化"，是<strong>根本没给它优化的机会</strong>。
+    </p>
+
+    <h3>为什么会有白窗和空态误闪</h3>
+    <p>
+      窗口是 <code>visible(true)</code> 建出来的，底色是在建完<strong>之后</strong>才涂（<code>platform.rs:110</code> 建窗 → <code>:117</code> 上色）。窗口先出现、后上色，先看到的就是白。
+      内容这边，<code>instances</code> 初始值是空数组，模板里直接判 <code>instances.length === 0</code> 就渲染空态（<code>ConfigWindow.vue:176</code>），没有"加载中"这一档。
+      于是打开顺序变成：<strong>白窗 → "还没有配置任何发送页面" → 你的 8 个配置</strong>。中间那一步是假话，而且每次都说。
+    </p>
+  </section>
+
+  <!-- ═══════════ 02 @ 列表 ═══════════ -->
+  <section id="mention">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2>@ 列表：信息都对，但没说重点</h2>
+    </div>
+
+    <p class="lede">
+      列表本身是有手艺的：图标锚点、右对齐来源、键盘导航、滚动留白都做了。问题在<strong>优先级</strong>——
+      用户按下 @ 只想确认两件事，而列表把这两件事都藏在了行尾。
+    </p>
+
+    <div class="board">
+      <div class="col-fig">
+      <div class="seg-bar">
+        <div class="seg" id="seg-mention" role="group" aria-label="切换现状与建议">
+          <button type="button" aria-pressed="true" data-v="now">现状</button>
+          <button type="button" aria-pressed="false" data-v="fix">建议</button>
+        </div>
+        <span class="seg-hint">点右侧条目 → 图上定位</span>
+      </div>
+      <div class="sim">
+        <div id="mention-stage">
+          <!-- 现状 -->
+          <div data-state="now">
+            <div class="note">
+              <div class="note-in">
+                开始记录，默认发送到上次位置
+                <div class="note-line">明天把那段同步逻辑补上，@<span class="note-caret"></span></div>
+              </div>
+              <div style="padding:0 12px 10px">
+                <div class="mk" style="width:100%;box-shadow:0 4px 14px rgba(0,0,0,.08)">
+                  <button class="mk-row" data-hs="1"><span class="mk-ico flowus">F</span><span class="mk-name">skill技能库</span><span class="mk-type">FlowUs</span></button>
+                  <button class="mk-row"><span class="mk-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="mk-name">桌面notes</span><span class="mk-type">本地文件夹</span></button>
+                  <button class="mk-row"><span class="mk-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="mk-name">我的摘录</span><span class="mk-type">本地文件夹</span></button>
+                  <button class="mk-row" data-hs="5"><span class="mk-ico lark cn">飞</span><span class="mk-name">sensend操作说明</span><span class="mk-type">飞书</span></button>
+                  <button class="mk-row"><span class="mk-ico flowus">F</span><span class="mk-name">编码术语</span><span class="mk-type">FlowUs</span></button>
+                  <button class="mk-row on" data-hs="3">
+                    <span class="mk-ico flowus">F</span><span class="mk-name">自媒体文章</span>
+                    <span class="mk-type">FlowUs
+                      <svg class="mk-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                  </button>
+                  <button class="mk-row"><span class="mk-ico flowus">F</span><span class="mk-name">sensend开发</span><span class="mk-type">FlowUs</span></button>
+                  <button class="mk-row"><span class="mk-ico notion">N</span><span class="mk-name">测试加入段落</span><span class="mk-type">Notion</span></button>
+                </div>
+              </div>
+              <div class="note-foot">
+                <span class="note-chip">@自媒体文章-FlowUs</span>
+                <span style="margin-left:auto;color:#6B6B6B;font-size:11px">⌃</span>
+              </div>
+            </div>
+          </div>
+          <!-- 建议 -->
+          <div data-state="fix" hidden>
+            <div class="note" style="width:352px">
+              <div class="note-in">
+                开始记录，默认发送到上次位置
+                <div class="note-line">明天把那段同步逻辑补上，@<span class="note-caret"></span></div>
+              </div>
+              <div style="padding:0 12px 10px">
+                <div class="mk v2" style="width:100%;box-shadow:0 4px 14px rgba(0,0,0,.08)">
+                  <div class="mk-group">当前目标</div>
+                  <button class="mk-row cur" data-hs="3">
+                    <span class="mk-ico flowus">F</span>
+                    <span class="mk-name">自媒体文章</span>
+                    <span class="mk-cur-tag">当前</span>
+                    <span class="mk-badge">FlowUs</span>
+                  </button>
+                  <div class="mk-sep"></div>
+                  <div class="mk-group">最近使用</div>
+                  <button class="mk-row" data-hs="5"><span class="mk-ico lark cn">飞</span><span class="mk-name">sensend操作说明</span><span class="mk-badge">飞书</span></button>
+                  <button class="mk-row"><span class="mk-ico flowus">F</span><span class="mk-name">skill技能库</span><span class="mk-badge">FlowUs</span></button>
+                  <button class="mk-row"><span class="mk-ico notion">N</span><span class="mk-name">测试加入段落</span><span class="mk-badge">Notion</span></button>
+                  <button class="mk-row"><span class="mk-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="mk-name">桌面notes</span><span class="mk-badge">本地</span></button>
+                  <button class="mk-row"><span class="mk-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span><span class="mk-name">我的摘录</span><span class="mk-badge">本地</span></button>
+                  <div class="mk-tip"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 确认 <kbd>esc</kbd> 关闭</div>
+                </div>
+                <div class="mk" style="width:100%;margin-top:10px;padding:0">
+                  <div class="mk-query">输入 <b>@飞</b> 后 · 命中 1 条</div>
+                  <button class="mk-row"><span class="mk-ico lark cn">飞</span><span class="mk-name">sensend操作说明</span><span class="mk-badge"><span class="mk-hit">飞</span>书</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div>
+        <ol class="issues" id="issues-mention">
+          <li class="issue" data-pin="1">
+            <span class="pin-n">1</span>
+            <div>
+              <h4>输入中文平台名，永远搜不到</h4>
+              <p>筛选只拼了实例名和平台 <em>key</em>（<code>lark</code> / <code>local</code>），而列表里显示的是"飞书""本地文件夹"。用户照着屏幕上的字打，得到 0 条。</p>
+              <span class="ev">useEditor.ts:236–239</span>
+            </div>
+            <span class="sev h">高</span>
+          </li>
+          <li class="issue" data-pin="2">
+            <span class="pin-n">2</span>
+            <div>
+              <h4>一个实例都没有时，它弹"无匹配平台"</h4>
+              <p>没有 <code>allow</code> 守卫，空列表也照样弹层。新用户第一次按 @ 收到的是一句"无匹配"，而不是"你还没配置发送目标，去加一个"。</p>
+              <span class="ev">InstanceMenu.vue:142–144 · useEditor.ts:194</span>
+            </div>
+            <span class="sev h">高</span>
+          </li>
+          <li class="issue" data-pin="3">
+            <span class="pin-n">3</span>
+            <div>
+              <h4>"当前目标"被写成行尾的 ✓，读起来是"FlowUs✓"</h4>
+              <p>勾号挤在类型文字后面，和类型标签共用一个位置；同时"当前"还偷偷改了名字颜色。两个信号叠在一起，扫视时抓不住。</p>
+              <span class="ev">InstanceMenu.vue:132–139, 221–225</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue" data-pin="5">
+            <span class="pin-n">4</span>
+            <div>
+              <h4>图标有三种画法：字母、汉字、线稿</h4>
+              <p>F / N 是拉丁字母，"飞"是汉字（塞进 20px 方块里只有 10px，必糊），本地是文件夹线稿。同一列里三种视觉规则，成不了"一列图标"。</p>
+              <span class="ev">InstanceMenu.vue:47–55, 123–130</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue" data-pin="9">
+            <span class="pin-n">5</span>
+            <div>
+              <h4>同一个目标，三处长三个样</h4>
+              <p>@ 列表：图标 + 名字 + 右对齐类型；底栏：<code>@名字-类型</code> 连字符拼接（像 ID 不像话）；管理页：没有图标，只有名字 + 类型 + 模式标签。用户在三个地方要重新认一遍。</p>
+              <span class="ev">types/platform.ts:37–40 · ConfigWindow.vue:186–196</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">6</span>
+            <div>
+              <h4>没有排序、没有分组、命中了也不高亮</h4>
+              <p>按录入顺序排。8 条以上就得逐行读。输入筛选词后，看不出是哪几个字命中的。</p>
+              <span class="ev">useEditor.ts:234–241</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">7</span>
+            <div>
+              <h4>鼠标停在 A 行、按回车，选中的是 A 行</h4>
+              <p>执行的是 <code>hoverIndex ?? selectedIndex</code>。键盘高亮在 B 行、鼠标恰好悬停在 A 行时，回车选 A——键鼠两套意图打架，且没有任何提示。</p>
+              <span class="ev">InstanceMenu.vue:82–85</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">8</span>
+            <div>
+              <h4>读屏软件听到的是一堆按钮，不是"选项列表"</h4>
+              <p>容器没有 <code>role="listbox"</code>，行没有 <code>role="option"</code> / <code>aria-selected</code>。键盘能操作，但语义上"当前第 3 项，共 8 项"不存在。</p>
+              <span class="ev">InstanceMenu.vue:108–121</span>
+            </div>
+            <span class="sev l">低</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 03 管理页 ═══════════ -->
+  <section id="config">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2>管理页：像一个表单，但不像一个"管理中心"</h2>
+    </div>
+
+    <p class="lede">
+      它回答得了"我配了哪些"，回答不了"我现在默认发到哪、这个配置还活着吗"。而这两问恰恰是用户点进来的理由。
+      下面同一个窗口、同一批数据，左右是两种做法。
+    </p>
+
+    <div class="board">
+      <div class="col-fig">
+      <div class="seg-bar">
+        <div class="seg" id="seg-config" role="group" aria-label="切换现状与建议">
+          <button type="button" aria-pressed="true" data-v="now">现状</button>
+          <button type="button" aria-pressed="false" data-v="fix">建议</button>
+        </div>
+        <span class="seg-hint">点右侧条目 → 图上定位</span>
+      </div>
+      <div class="sim" style="padding:18px 12px">
+        <div id="config-stage">
+          <div data-state="now">
+            <div class="win" style="width:360px;height:470px">
+              <div class="win-bar">
+                <button class="win-btn" style="min-width:110px;font-size:12px">＋ 新增页面</button>
+                <button class="win-x" data-hs="c1">✕</button>
+              </div>
+              <div class="win-body">
+                <div class="card">
+                  <div>
+                    <div class="nm">自媒体文章</div>
+                    <div class="meta">FlowUs <span class="tag">子页面</span></div>
+                  </div>
+                  <div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
+                </div>
+                <div class="card">
+                  <div>
+                    <div class="nm">sensend操作说明</div>
+                    <div class="meta">飞书 <span class="tag">追加</span></div>
+                  </div>
+                  <div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
+                </div>
+                <div class="card">
+                  <div>
+                    <div class="nm">桌面notes</div>
+                    <div class="meta">本地文件夹 <span class="tag">子页面</span></div>
+                  </div>
+                  <div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
+                </div>
+                <div class="card">
+                  <div>
+                    <div class="nm">测试加入段落</div>
+                    <div class="meta">Notion <span class="tag">追加</span></div>
+                  </div>
+                  <div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div data-state="fix" hidden>
+            <div class="win v2" style="width:360px;height:470px">
+              <div class="win-bar left">
+                <div style="display:flex;align-items:baseline;gap:8px">
+                  <span class="win-title">发送目标</span>
+                  <span style="font-size:10.5px;color:#6B6B6B">4 个</span>
+                </div>
+                <div style="display:flex;align-items:center">
+                  <button class="win-btn" style="font-size:11.5px;padding:0 9px;height:26px">＋ 新增</button>
+                  <button class="win-x" style="margin-left:12px" data-hs="c1">✕</button>
+                </div>
+              </div>
+              <div class="win-body" style="padding:12px 14px">
+                <div class="row2 cur" data-hs="c2">
+                  <span class="mk-ico flowus">F</span>
+                  <div>
+                    <div class="nm">自媒体文章</div>
+                    <div class="meta"><span class="dot"></span>当前目标 · 昨天测试正常</div>
+                  </div>
+                  <div class="right"><button class="link">编辑</button><button class="link red">删除</button></div>
+                </div>
+                <div class="row2">
+                  <span class="mk-ico lark cn">飞</span>
+                  <div>
+                    <div class="nm">sensend操作说明</div>
+                    <div class="meta"><span class="dot"></span>3 天前测试正常 · 追加到文档</div>
+                  </div>
+                  <div class="right"><button class="link">编辑</button><button class="link red">删除</button></div>
+                </div>
+                <div class="row2">
+                  <span class="mk-ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+                  <div>
+                    <div class="nm">桌面notes</div>
+                    <div class="meta"><span class="dot off"></span>本地文件夹 · 未测试</div>
+                  </div>
+                  <div class="right"><button class="link">编辑</button><button class="link red">删除</button></div>
+                </div>
+                <div class="row2" data-hs="c3">
+                  <span class="mk-ico notion">N</span>
+                  <div>
+                    <div class="nm">测试加入段落</div>
+                    <div class="meta"><span class="dot warn"></span>2 天前测试失败 · 凭证可能已失效</div>
+                  </div>
+                  <div class="right"><button class="link">编辑</button><button class="link red">删除</button></div>
+                </div>
+                <div style="margin-top:10px;font-size:10.5px;color:#6B6B6B;display:flex;gap:6px;align-items:center">
+                  <span style="opacity:.7">点任意一行可设为默认发送目标</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <div>
+        <ol class="issues" id="issues-config">
+          <li class="issue" data-pin="c2">
+            <span class="pin-n">1</span>
+            <div>
+              <h4>看不到"当前默认发给谁"</h4>
+              <p>后端有 <code>get_default_target</code>，主窗启动时会读它，但管理页<strong>从头到尾没调用过</strong>。于是这个"管理中心"唯一不能管的事，就是默认目标。</p>
+              <span class="ev">grep：src/ 内除 usePlatform 外无引用</span>
+            </div>
+            <span class="sev h">高</span>
+          </li>
+          <li class="issue" data-pin="c1">
+            <span class="pin-n">2</span>
+            <div>
+              <h4>关窗的 ✕ 紧贴着主操作，而且窗口没有标题</h4>
+              <p>顶栏只有"新增页面"和"关闭"，<strong>没有一个字说明这是什么窗口</strong>。两个按钮并排 8px 间距，手一滑就把窗口关了；关掉之后输入的东西也没了（见第 4 条）。</p>
+              <span class="ev">ConfigWindow.vue:62–83</span>
+            </div>
+            <span class="sev h">高</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">3</span>
+            <div>
+              <h4>没有加载态，空态抢先说话</h4>
+              <p>每次打开都会先出现"还没有配置任何发送页面 / 点击上方新增页面"，再跳成真实列表。用户会短暂以为自己配置丢了。</p>
+              <span class="ev">ConfigWindow.vue:176 · useConfig.ts:13</span>
+            </div>
+            <span class="sev h">高</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">4</span>
+            <div>
+              <h4>填一半点"返回"，内容直接没了</h4>
+              <p>没有 dirty 判定，也没有拦截。<strong>返回</strong>和<strong>关闭</strong>都是即时生效的丢弃。</p>
+              <span class="ev">useConfig.ts（无修改追踪）· ConfigWindow.vue:64</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue" data-pin="c3">
+            <span class="pin-n">5</span>
+            <div>
+              <h4>配置坏没坏，要等发送时才知道</h4>
+              <p>列表不显示上次测试结果。Token 过期、目标页被删，都只能靠"发送失败"这条后路发现。</p>
+              <span class="ev">ConfigWindow.vue:186–196</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">6</span>
+            <div>
+              <h4>点"保存"之后，按钮一动不动</h4>
+              <p><code>isSaving</code> 在 composable 里维护了，但管理页<strong>没有接</strong>——只用了 <code>isTesting</code>。落盘 + 加密 + 写记忆这三步都在这一步里发生，用户没有任何进行中的反馈。</p>
+              <span class="ev">useConfig.ts:26 · ConfigWindow.vue:153–163</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">7</span>
+            <div>
+              <h4>删除确认把两个图标顶掉，而且不能反悔</h4>
+              <p>确认态是<strong>替换</strong>而非<strong>并列</strong>，行内宽度变化导致抖动；只有"确认删除"，没有"取消"，只能干等 3 秒自动回退。</p>
+              <span class="ev">ConfigWindow.vue:198–217, 36–42</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">8</span>
+            <div>
+              <h4>整张卡片点不动，只有 28px 的小图标能点</h4>
+              <p>卡片有 hover 描边和阴影，看起来像可点的东西，但点正文毫无反应。删除按钮的红色只在 hover 时才出现。</p>
+              <span class="ev">ConfigWindow.vue:530–543, 587–602</span>
+            </div>
+            <span class="sev m">中</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">9</span>
+            <div>
+              <h4>列表 ⇄ 表单切换，中间有约 200ms 空白</h4>
+              <p><code>Transition mode="out-in"</code>：旧的先淡出（120ms），新的才淡入（160ms），中间画面上什么都没有。</p>
+              <span class="ev">ConfigWindow.vue:86, 618–622</span>
+            </div>
+            <span class="sev l">低</span>
+          </li>
+          <li class="issue">
+            <span class="pin-n">10</span>
+            <div>
+              <h4>空态只有一句话，没有按钮</h4>
+              <p>文案让用户"点击上方新增页面"，却把动作留在 40px 高的顶栏里让人找。</p>
+              <span class="ev">ConfigWindow.vue:176–184</span>
+            </div>
+            <span class="sev l">低</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 04 打开过程重播 ═══════════ -->
+  <section id="replay">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2>把"打开"这一秒钟放慢看</h2>
+    </div>
+
+    <p class="lede">
+      慢本身不可怕，可怕的是慢的过程中屏幕上出现了<strong>两句错话</strong>：先是白的，再说"你什么都没配"。
+      下面把这两种顺序并排推演一遍（按代码路径推演，非真机录屏）。
+    </p>
+
+    <div class="replay">
+      <div class="replay-head">
+        <span>点击"管理" → 列表可操作</span>
+        <div class="seg" id="seg-replay" role="group" aria-label="切换推演版本">
+          <button type="button" aria-pressed="true" data-v="now">现状</button>
+          <button type="button" aria-pressed="false" data-v="fix">建议</button>
+        </div>
+        <button type="button" class="seg" id="play" style="border:1px solid var(--ink);padding:6px 14px;font-size:12.5px;background:var(--ink);color:#fff;cursor:pointer">重播</button>
+      </div>
+      <div class="replay-stage">
+        <div class="replay-scale">
+          <div class="win" id="rwin" style="width:420px;height:580px">
+            <div class="win-bar" id="rbar" style="background:#fff;border-bottom-color:transparent">
+              <button class="win-btn" id="rbtn" style="visibility:hidden">＋ 新增页面</button>
+              <button class="win-x" style="visibility:hidden">✕</button>
+            </div>
+            <div class="win-body" id="rbody">
+              <div class="win-empty" id="rempty" style="visibility:hidden">
+                <span class="ic"></span>
+                <span class="h">还没有配置任何发送页面</span>
+                <span class="s">点击上方「新增页面」开始配置</span>
+              </div>
+              <div id="rlist" style="visibility:hidden">
+                <div class="card"><div><div class="nm">自媒体文章</div><div class="meta">FlowUs <span class="tag">子页面</span></div></div><div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>
+                <div class="card"><div><div class="nm">sensend操作说明</div><div class="meta">飞书 <span class="tag">追加</span></div></div><div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>
+                <div class="card"><div><div class="nm">桌面notes</div><div class="meta">本地文件夹 <span class="tag">子页面</span></div></div><div class="acts"><button class="ico-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button class="ico-btn red"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></div>
+              </div>
+              <div id="rskel" style="visibility:hidden">
+                <div class="sk-row"><div class="sk" style="width:20px;height:20px;border-radius:5px"></div><div style="flex:1"><div class="sk" style="width:42%"></div><div class="sk" style="width:26%;margin-top:6px;height:8px"></div></div></div>
+                <div class="sk-row"><div class="sk" style="width:20px;height:20px;border-radius:5px"></div><div style="flex:1"><div class="sk" style="width:36%"></div><div class="sk" style="width:30%;margin-top:6px;height:8px"></div></div></div>
+                <div class="sk-row"><div class="sk" style="width:20px;height:20px;border-radius:5px"></div><div style="flex:1"><div class="sk" style="width:48%"></div><div class="sk" style="width:22%;margin-top:6px;height:8px"></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="phase" id="phase">待重播</div>
+      </div>
+      <div class="timeline">
+        <div class="tbar"><i id="tprog"></i></div>
+        <div class="tmarks"><span>0ms</span><span>窗口出现</span><span>首次上色</span><span>内容到来</span><span>可操作</span></div>
+      </div>
+    </div>
+
+    <div class="caveat">
+      <b>读法</b>
+      <div>现状条里会依次出现：纯白窗 → "还没有配置任何发送页面" → 三张卡片。建议条里则是：底色正确、立刻出现骨架、随后真数据淡入。<strong>差别不在总时长，在于中间有没有说过假话。</strong></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 05 逻辑隐患 ═══════════ -->
+  <section id="bugs">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2>顺手挖出来的逻辑隐患</h2>
+    </div>
+
+    <p class="lede">你说"不排除有逻辑上的 bug"——确实还有一条，和上一批修过的 M-06 是同一类：<strong>目标被悄悄换掉</strong>。</p>
+
+    <table class="tbl">
+      <caption>逻辑问题（按影响排序）</caption>
+      <thead>
+        <tr><th style="width:26%">现象</th><th>机制</th><th style="width:14%">影响</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="step">删掉当前目标后，下次启动默认目标悄悄变成"本地文件夹"</td>
+          <td>启动时若存的目标已不存在，代码直接回落到 <code>platform_type === 'local'</code> 的那个实例（<code>usePlatform.ts:175–181</code>）。之后按发送，笔记会被写成 .md 落到某个文件夹，toast 依然报"发送成功"。</td>
+          <td>中<br><span class="small">内容不丢，但发错地方</span></td>
+        </tr>
+        <tr>
+          <td class="step">中文平台名搜不到（同 02-1）</td>
+          <td>筛选串拼的是 <code>platform_type</code> 的 key，不是界面显示名。</td>
+          <td>高</td>
+        </tr>
+        <tr>
+          <td class="step">键盘选中被鼠标悬停顶掉（同 02-7）</td>
+          <td><code>hoverIndex ?? selectedIndex</code> 的优先级反了——键盘操作时应当清空 hover 再取 selected。</td>
+          <td>中</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p class="small" style="margin-top:14px">
+      第 1 条要不要改，取决于你怎么定义"安全回退"：本地文件夹确实不会丢数据，所以它常被当成兜底。
+      但它和 M-06 那次修的原则冲突——那次我们定的是"目标不存在就报错，绝不静默换目标"。两条路只能选一条，建议统一成"报错 + 引导重选"。
+    </p>
+  </section>
+
+  <!-- ═══════════ 06 方案 ═══════════ -->
+  <section id="plan">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2>怎么改：三档，可以只拿第一档</h2>
+    </div>
+
+    <p class="lede">
+      第一档是"止血"，不动架构，只把三处闪和冷启动改掉；第二档才开始动入口拆分；第三档是把它从"能用"推到"专业"。
+      <strong>三档互相独立，任何一档停下来都不会留下半成品。</strong>
+    </p>
+
+    <table class="tbl">
+      <caption>修复清单</caption>
+      <thead>
+        <tr><th style="width:104px">档位</th><th style="width:30%">动作</th><th>为什么这么做</th><th style="width:13%">代价</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="step">止血<small>约 1–2 小时</small></td>
+          <td>关闭 = 隐藏，不再销毁管理窗</td>
+          <td>切掉最大的一块成本。关闭只是 <code>prevent_close + hide</code>，和主窗一致；下次打开几乎瞬开。隐藏窗口的 WebView2 子进程会被现有 <code>memory_trim</code> 一并修剪，常驻代价可控。</td>
+          <td class="num">低<br><span class="small">多占一份隐藏窗口</span></td>
+        </tr>
+        <tr>
+          <td class="step">止血</td>
+          <td>建窗时就上色 + 首帧后再显示</td>
+          <td><code>background_color()</code> 在 builder 阶段就能设（tauri 2.10 支持），不必等 build 完再涂；配合 <code>visible(false)</code> → 内容就绪再 show，白闪直接消失。</td>
+          <td class="num">低</td>
+        </tr>
+        <tr>
+          <td class="step">止血</td>
+          <td>管理页补"加载中"三态</td>
+          <td>加一个 <code>loading</code> 标志，加载中渲染骨架而不是空态。这一条单独做也不亏——它是"误报配置丢失"的唯一来源。</td>
+          <td class="num">低</td>
+        </tr>
+        <tr>
+          <td class="step">止血</td>
+          <td>主题值先同步取，再异步校正</td>
+          <td>现在必须等 IPC 回来才挂载。改成先从本地同步值上色（挂载前生效）、IPC 回来再校正；深色主题不再先闪浅色。</td>
+          <td class="num">低</td>
+        </tr>
+        <tr>
+          <td class="step">结构<small>约半天</small></td>
+          <td>管理页不再加载编辑器主包</td>
+          <td><code>main.ts</code> 顶部<strong>静态</strong> import 了 <code>App.vue</code>，于是配置页也得解析整个 TipTap。改成只在主窗分支动态 import，入口可拆出约 500 KB；顺手把 <code>editor.css</code> 从配置页的导入链里摘掉。</td>
+          <td class="num">中<br><span class="small">改构建入口，需回归两窗</span></td>
+        </tr>
+        <tr>
+          <td class="step">结构</td>
+          <td>@ 搜索并入中文名 + 命中高亮 + 空态给动线</td>
+          <td>搜索串加 <code>typeName</code>；命中词包一层高亮；0 结果时区分"搜不到"和"还没配置"，后者直接给一个打开管理页的按钮。</td>
+          <td class="num">中</td>
+        </tr>
+        <tr>
+          <td class="step">结构</td>
+          <td>管理页显示当前目标，并允许在此切换</td>
+          <td>调 <code>get_default_target</code> / <code>set_default_target</code>，把"默认"从"藏在底栏的下拉里"提升到管理中心。这是本次改动里<strong>信息价值最高</strong>的一条。</td>
+          <td class="num">中</td>
+        </tr>
+        <tr>
+          <td class="step">精修<small>可分批</small></td>
+          <td>@ 行重排："当前"前置竖条 + 当前目标置顶 + 类型改徽标</td>
+          <td>把用户唯一关心的两件事（我现在发给谁、还有哪些可选）放到视觉第一层。</td>
+          <td class="num">低</td>
+        </tr>
+        <tr>
+          <td class="step">精修</td>
+          <td>管理页：健康状态、未保存拦截、保存中反馈、删除可取消、卡片可点</td>
+          <td>逐条对应 03 节的问题。都不涉及数据模型，纯交互补全。</td>
+          <td class="num">中</td>
+        </tr>
+        <tr>
+          <td class="step">精修</td>
+          <td>切视图去掉 out-in 位移</td>
+          <td>改成交叉淡入（旧的不退场，直接叠一层），或干脆瞬时切换 + 内容 stagger。中间那段空白没有存在价值。</td>
+          <td class="num">低</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>有一条我要提醒你</h3>
+    <p>
+      "关闭 = 隐藏"会让管理窗常驻内存。按之前实测，这个应用对内存很敏感（隐藏后目标是不超过 30MB）。
+      稳妥做法是<strong>隐藏 + 空闲超时销毁</strong>（比如 10 分钟无交互就真正关闭），既保住二次瞬开，也不会一直挂着一个窗口。
+      这个阈值需要你定，我不替你定。
+    </p>
+  </section>
+
+  <!-- ═══════════ 07 验证 ═══════════ -->
+  <section id="verify">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2>怎么证明改完了，而不是感觉快了</h2>
+    </div>
+
+    <p class="lede">上面的毫秒都是推演。改之前先把表打上，改完结账。下面两段是打点方式，不是要现在执行。</p>
+
+    <h3>前端：三个时间点</h3>
+    <div class="code"><span class="c">// main.ts —— 页面模块开始执行</span>
+performance.mark(<span class="s">'cfg:boot'</span>)
+<span class="c">// ConfigWindow 挂载完成</span>
+performance.mark(<span class="s">'cfg:mounted'</span>)
+<span class="c">// loadData 落地（列表真正可读）</span>
+performance.mark(<span class="s">'cfg:data'</span>)
+performance.measure(<span class="s">'cfg:首帧'</span>, <span class="s">'cfg:boot'</span>, <span class="s">'cfg:mounted'</span>)
+performance.measure(<span class="s">'cfg:可用'</span>, <span class="s">'cfg:boot'</span>, <span class="s">'cfg:data'</span>)</div>
+
+    <h3>后端：建窗耗时</h3>
+    <div class="code"><span class="k">let</span> t0 = std::time::Instant::now();
+<span class="c">// ... WebviewWindowBuilder ... build() ...</span>
+log::info!(<span class="s">"config 窗口建成 {:?}"</span>, t0.elapsed());</div>
+
+    <h3>验收线（实测为准）</h3>
+    <ul class="plain">
+      <li><b>二次打开</b>：窗口可见 → 列表可操作，<b>小于 100ms</b>（现状量级 300–550ms）。</li>
+      <li><b>首次打开</b>：<b>小于 400ms</b>；做完入口拆分后应再降一截。</li>
+      <li><b>零假话</b>：整个过程中不得出现"还没有配置任何发送页面"（有配置时），也不得出现纯白画面超过 1 帧。</li>
+      <li><b>深色主题</b>：从窗口出现到内容稳定的全过程，不得出现浅色画面。</li>
+      <li>这三条用 240fps 录屏或 DevTools 的 screenshots 面板逐帧看，不靠肉眼"感觉流畅了"。</li>
+    </ul>
+  </section>
+
+  <!-- ═══════════ 08 证据 ═══════════ -->
+  <section id="evidence">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <h2>证据索引</h2>
+    </div>
+    <p class="lede">每条结论都能落到下面某一行。要复核就照着查，别信我的转述。</p>
+
+    <table class="tbl">
+      <thead><tr><th style="width:34%">结论</th><th>证据</th></tr></thead>
+      <tbody>
+        <tr><td>每次打开都新建窗口，关闭即销毁</td><td class="num">platform.rs:100–112（build 新窗）· lib.rs:154–163（只拦 main）</td></tr>
+        <tr><td>管理页被迫加载 689 KB 入口包</td><td class="num">main.ts:2（静态 import App.vue）· dist/assets/index-CJEPOjrg.js = 689 KB</td></tr>
+        <tr><td>挂载被主题 IPC 卡住</td><td class="num">main.ts:11–15 · useTheme.ts:42–56</td></tr>
+        <tr><td>窗口先出现后上色</td><td class="num">platform.rs:106–118（visible(true) → apply_window_bg）</td></tr>
+        <tr><td>无加载态，空态误闪</td><td class="num">useConfig.ts:13（instances=[]）· ConfigWindow.vue:176</td></tr>
+        <tr><td>中文平台名搜不到</td><td class="num">useEditor.ts:236–239</td></tr>
+        <tr><td>0 实例仍弹空列表</td><td class="num">useEditor.ts:194–241（无 allow）· InstanceMenu.vue:142–144</td></tr>
+        <tr><td>回车优先选鼠标悬停项</td><td class="num">InstanceMenu.vue:82–85</td></tr>
+        <tr><td>管理页不显示默认目标</td><td class="num">src/ 全量 grep：get_default_target 仅 usePlatform.ts:171 使用</td></tr>
+        <tr><td>isSaving 未被告警消费</td><td class="num">useConfig.ts:26 定义 · ConfigWindow.vue:153–163 只用 isTesting</td></tr>
+        <tr><td>删除确认替换而非并列</td><td class="num">ConfigWindow.vue:198–217</td></tr>
+        <tr><td>启动时默认目标静默回落本地</td><td class="num">usePlatform.ts:175–181</td></tr>
+        <tr><td>字体仍随包（20 个文件 280 KB）</td><td class="num">base.css:5–9（@fontsource 五个字重）· dist/assets/*.woff*</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="foot">
+    <span>本页只做诊断与方案呈现，未修改任何代码。</span>
+    <span>Sensend 0.5.1 · 工作区 main · 2026-11-17</span>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ── 现状 / 建议 切换 ──
+  function bindSeg(segId, stageId, tagId) {
+    var seg = document.getElementById(segId);
+    var stage = document.getElementById(stageId);
+    var tag = document.getElementById(tagId);
+    if (!seg || !stage) return;
+    seg.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-v]');
+      if (!btn) return;
+      var v = btn.getAttribute('data-v');
+      Array.prototype.forEach.call(seg.querySelectorAll('button[data-v]'), function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      Array.prototype.forEach.call(stage.querySelectorAll('[data-state]'), function (el) {
+        el.hidden = el.getAttribute('data-state') !== v;
+      });
+    });
+  }
+  bindSeg('seg-mention', 'mention-stage', null);
+  bindSeg('seg-config', 'config-stage', null);
+
+  // ── 点问题 → 点亮对应位置 ──
+  Array.prototype.forEach.call(document.querySelectorAll('.issue[data-pin]'), function (li) {
+    li.addEventListener('click', function () {
+      var pin = li.getAttribute('data-pin');
+      var scope = li.closest('.board') || document;
+      var wasLit = li.classList.contains('lit');
+      Array.prototype.forEach.call(scope.querySelectorAll('[data-hs]'), function (el) {
+        el.classList.toggle('hs-on', !wasLit && el.getAttribute('data-hs') === pin);
+      });
+      Array.prototype.forEach.call(scope.querySelectorAll('.issue'), function (o) {
+        o.classList.toggle('lit', !wasLit && o === li);
+      });
+    });
+  });
+
+  // ── 重播 ──
+  var play = document.getElementById('play');
+  var rwin = document.getElementById('rwin');
+  var rbar = document.getElementById('rbar');
+  var rbtn = document.getElementById('rbtn');
+  var rempty = document.getElementById('rempty');
+  var rlist = document.getElementById('rlist');
+  var rskel = document.getElementById('rskel');
+  var phase = document.getElementById('phase');
+  var tprog = document.getElementById('tprog');
+  var segR = document.getElementById('seg-replay');
+  var mode = 'now';
+  var timers = [];
+  var raf = null;
+
+  function stop() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (raf) cancelAnimationFrame(raf);
+    raf = null;
+  }
+  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function show(el, on) { el.style.visibility = on ? 'visible' : 'hidden'; }
+  function reset() {
+    stop();
+    rwin.classList.remove('bad');
+    rbar.style.background = '#fff';
+    rbar.style.borderBottomColor = 'transparent';
+    show(rbtn, false);
+    show(rempty, false);
+    show(rlist, false);
+    show(rskel, false);
+    tprog.style.width = '0%';
+    phase.textContent = '待重播';
+  }
+  function run() {
+    reset();
+    var total = mode === 'now' ? 1500 : 900;
+    var t0 = performance.now();
+    phase.textContent = '0ms · 窗口已出现，里面是空的';
+    (function tick() {
+      var p = Math.min(1, (performance.now() - t0) / total);
+      tprog.style.width = (p * 100).toFixed(1) + '%';
+      if (p < 1) raf = requestAnimationFrame(tick);
+    })();
+
+    if (mode === 'now') {
+      at(180, function () { phase.textContent = '180ms · 仍在白窗（未上色）'; });
+      at(560, function () {
+        rbar.style.background = '#EAF7EF';
+        rbar.style.borderBottomColor = 'rgba(0,0,0,.08)';
+        show(rbtn, true);
+        show(rempty, true);
+        rwin.classList.add('bad');
+        phase.textContent = '560ms · 谎报：还没有配置任何发送页面';
+      });
+      at(1180, function () {
+        show(rempty, false);
+        rwin.classList.remove('bad');
+        show(rlist, true);
+        phase.textContent = '1180ms · 真正的列表来了（前面的空态是假的）';
+      });
+      at(1420, function () { phase.textContent = '1400ms · 可操作 · 共说了一句假话'; });
+    } else {
+      at(0, function () {
+        rbar.style.background = '#EAF7EF';
+        rbar.style.borderBottomColor = 'rgba(0,0,0,.08)';
+        show(rbtn, true);
+        show(rskel, true);
+        phase.textContent = '0ms · 窗口出现即正确底色 + 骨架';
+      });
+      at(420, function () {
+        show(rskel, false);
+        show(rlist, true);
+        phase.textContent = '420ms · 真数据淡入，全程没有空态';
+      });
+      at(760, function () { phase.textContent = '760ms · 可操作 · 一次也没说错'; });
+    }
+  }
+  play.addEventListener('click', run);
+  segR.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-v]');
+    if (!btn) return;
+    mode = btn.getAttribute('data-v');
+    Array.prototype.forEach.call(segR.querySelectorAll('button[data-v]'), function (b) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    run();
+  });
+  reset();
+  // 进页面自动放一遍（尊重「减少动态效果」系统设置）
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setTimeout(run, 700);
+  }
+})();
+</script>
+</body>
+</html>
