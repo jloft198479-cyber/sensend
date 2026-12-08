@@ -3639,7 +3639,7 @@ dependencies = [
 
 [[package]]
 name = "sensend"
-version = "0.5.5"
+version = "0.5.6"
 dependencies = [
  "async-trait",
  "base64 0.21.7",
