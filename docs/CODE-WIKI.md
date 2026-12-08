@@ -369,7 +369,7 @@ sensend/
 | `get_platform_types` | 返回平台类型元数据（local/notion/flowus/lark）|
 | `list_platform_instances` | 从 `config.json` store 读取实例列表 |
 | `save_platform_instance` | 新增或更新实例，emit `instances-updated` |
-| `delete_platform_instance` | 删除实例，emit `instances-updated` |
+| `delete_platform_instance` | 删除实例，emit `instances-updated`；若删的正是 `config.json` 里的当前 `default_target`，一并写空串（按后端**当前落库值**判断，前端不凭本地副本清） |
 | `test_platform_connection` | 调用适配器 `test_connection` |
 | `publish_note` | 核心：按 `publish_mode` 分发到 `publish` 或 `append_blocks` |
 | `get_default_target` | 读取后端 config.json 中记忆的默认发送目标 ID（v0.3.0 新增）|

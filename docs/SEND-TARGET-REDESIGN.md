@@ -261,4 +261,5 @@ git checkout -- src docs
 | 2026-12-08 | 简乐拍板 | §六 隐患 5 定案：目标失效统一按「不悄悄换、提示重选」处理，运行中路径一并修 |
 | 2026-12-08 | Trae 补充修复 + 核实 | 补 `needsReselect`（挡第二次刷新偷偷回落）、`selectTarget` 收口、`get_default_target` 迁移兜底挂 null（原来挂 catch 永不触发）、`savedId != null`、空块整块删；核 `prosemirror-history` 确认 `addToHistory:false` 不会删错字 |
 | 2026-12-08 | 简乐拍板 + 实施 | P3：拆配置页「设为当前」，当前目标卡降只读并加指路；修 `platform.rs` 错误注释；无目标 toast 不再一律弹配置窗（会抢焦点，让用户打不了 @） |
+| 2026-12-09 | 复核回修 | 删实例时清 `default_target` 从配置页挪到后端 `delete_platform_instance`（按当前落库值判断，前端不再凭旧副本写，避免抹掉主窗刚选的目标）；旧笔记清洗连带删药丸后的那一个空格；`needsReselect` 补「实例全删光」分支 |
 

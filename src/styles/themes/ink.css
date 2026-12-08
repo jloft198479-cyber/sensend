@@ -68,7 +68,7 @@
 
   /* 交互状态 */
   --bg-hover: rgba(20, 30, 40, 0.07);
-  --focus-ring: #1a222b;        /* 键盘焦点环：实色，对 --bg ≥3:1（check-contrast 门禁） */
+  --focus-ring: #22303E;        /* 键盘焦点环：跟随 --accent-strong（七套同构），对 --bg ≥3:1（check-contrast 门禁） */
   --focus-ring-soft: rgba(49, 72, 95, 0.38);  /* 氛围层：跟随新 accent #31485F，可低透明 */
 
   /* 主色之上的文字 */

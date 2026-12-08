@@ -68,6 +68,9 @@ export function usePlatform() {
         }
         // else：待重选状态，保持 null，等用户打 @ 或去配置页选
       } else {
+        // 实例被全部删光：此前有目标也要立起「待重选」标记，否则之后新建一个
+        // 本地文件夹实例时会被静默选中，绕开「绝不悄悄改发到别处」的约定
+        if (activeInstanceId.value) needsReselect.value = true
         activeInstanceId.value = null
       }
     } catch (e) {

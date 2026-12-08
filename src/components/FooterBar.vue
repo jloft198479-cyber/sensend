@@ -92,7 +92,9 @@ function onDocClick(e: MouseEvent) {
       </button>
 
       <!-- 有平台：只报状态。视觉沿用原药丸（与正文 @ 同一语言），只是不再可操作 -->
-      <div v-else class="target-status" :title="currentTarget?.name ?? ''">
+      <!-- 无目标时必须留一句指路：这块不可点（pointer-events 关掉），没有 tooltip
+           用户就只剩"点它没反应"这一种体验，不知道换目标的入口在正文 @ -->
+      <div v-else class="target-status" :title="currentTarget?.name ?? '在正文打 @ 选择发送目标'">
         <span v-if="currentTarget" class="target-mention platform-mention">
           <TargetIcon :platform-type="currentTarget.platform_type" size="sm" />
           <span class="tm-text">@{{ currentTarget.name }}</span>

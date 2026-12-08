@@ -250,19 +250,14 @@ export function useConfig() {
     try {
       await invoke('delete_platform_instance', { instanceId: id })
       instances.value = instances.value.filter(i => i.id !== id)
-      // [ZC-10] 删掉的若正是默认目标，后端也要清，不能只清前端：
-      // 否则 config.json 里留着幽灵 id，下次启动 get_default_target 照样返回它。
-      // 传空串表达「用户已清空目标」。
-      // 注意：2026-12-08 起读取端把空串按「目标已不存在」处理（置空 + 提示重选，
-      // 与 D-02 同一口径「绝不悄悄改发到别处」），不再视为「从未设置」回落本地文件夹。
-      // 即用户手动删掉在用的目标后，下次启动会被提示重选——这是有意为之，不是假告警。
+      // 默认目标的清理已收口到后端 delete_platform_instance：它按 config.json 里的
+      // **当前值**判断，被删的正是当前目标才写空串。
+      // 前端不能凭 defaultTargetId 这份副本判断——配置窗口只在「重新显示」时刷新，
+      // 主窗随时可能改写默认目标，拿旧副本比对会误清掉用户刚选的目标
+      // （下次启动就会误报「上次默认发送目标已不存在」）。
+      // 这里只同步本窗口的只读展示状态。
       if (defaultTargetId.value === id) {
         defaultTargetId.value = null
-        try {
-          await invoke('set_default_target', { targetId: '' })
-        } catch (e) {
-          console.warn('清除默认发送目标失败（后端可能仍指向已删实例）:', e)
-        }
       }
       showDeleteConfirm.value = null
     } catch (e) {
@@ -273,7 +268,7 @@ export function useConfig() {
 
   // 「设为默认发送目标」已于 2026-12-08 拆除：改目标的唯一入口是正文打 @，
   // 那一下既完成选择、也把它写进 config.json，无需管理页再开一扇门。
-  // defaultTargetId 只作只读用途：卡片显示"现在发往哪儿" + 删实例时判断是否要清掉记忆。
+  // defaultTargetId 只作只读用途：卡片显示"现在发往哪儿"。清理由后端删除命令负责。
 
   return {
     instances,

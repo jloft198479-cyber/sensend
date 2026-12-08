@@ -386,7 +386,7 @@ impl LarkAdapter {
         Ok(written)
     }
 
-    /// 嵌套块（表格）：descendant API，一次请求建整棵树，单次上限 1000 块
+    /// 嵌套块（表格 / 带子项的列表）：descendant API，一次请求建整棵树，单次上限 1000 块
     async fn append_nested_block(
         &self,
         client: &reqwest::Client,
@@ -398,8 +398,10 @@ impl LarkAdapter {
         let root_id = flatten_to_descendants(root, &mut 0usize, &mut descendants);
 
         if descendants.len() > 1000 {
+            // 文案别再提「表格」：这条路径自 2026-11-18 起也承载带子项的嵌套列表，
+            // 长列表超限时提示"拆分表格"会让人找错对象
             return Err(format!(
-                "表格过大（{} 个块，飞书单次上限 1000），请拆分表格后重试",
+                "内容过大（{} 个块，飞书单次上限 1000），请拆分成多篇后重试",
                 descendants.len()
             ));
         }

@@ -43,6 +43,8 @@ let zeroInstanceTipShown = false
  *
  * 只删「原本只装着 @目标、剥完变空」的块；本来就空的段落原样保留（用户可能故意留空行）。
  * 否则旧笔记「首段只有 @目标」会在开头多出一个空行，还会被写进 note.json。
+ * 旧版在药丸后面还跟了一个空格（选目标的副产品），块首要位置的那个空格一并删掉，
+ * 否则首行会留一格缩进、而且首段永远剥不空。
  *
  * 防御性优先：数据来自文件，结构不受我们控制（旧版本格式、被别的工具写过、手工改坏）。
  * 任何异常都原样返回——宁可留着那个旧 `@`，也绝不能让整篇笔记打不开。
@@ -67,10 +69,26 @@ function stripLegacyMentions(node: any): any {
     if (Array.isArray(node.content)) {
       const content: any[] = []
       let removed = false
+      // 旧版底栏选目标是在文档开头「插药丸 + 紧跟一个空格」；只删药丸会把这个
+      // 空格留在首行，变成一格肉眼可见的缩进。仅当药丸位于块首要位置时，连带
+      // 吃掉紧随其后的那一个空格；行中药丸后跟的空格属于用户自己的正文，不动。
+      let eatOneSpace = false
       for (const child of node.content) {
+        if (eatOneSpace) {
+          eatOneSpace = false
+          if (child?.type === 'text' && typeof child.text === 'string' && child.text.startsWith(' ')) {
+            const trimmed = child.text.slice(1)
+            if (trimmed) content.push({ ...child, text: trimmed })
+            continue
+          }
+        }
         const cleaned = stripLegacyMentions(child)
-        if (cleaned === null) removed = true
-        else content.push(cleaned)
+        if (cleaned === null) {
+          removed = true
+          if (content.length === 0) eatOneSpace = true
+          continue
+        }
+        content.push(cleaned)
       }
       if (removed && content.length === 0) return null
       return { ...node, content }

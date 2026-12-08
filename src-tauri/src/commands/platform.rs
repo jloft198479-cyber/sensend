@@ -164,6 +164,22 @@ pub async fn delete_platform_instance(
     let mut instances = get_instances_from_store(&app)?;
     instances.retain(|i| i.id != instance_id);
     save_instances_to_store(&app, &instances)?;
+
+    // 默认目标在这里按**当前落库值**判断并清理，不交给前端凭自己那份副本判断：
+    // 配置窗口的目标状态只在「重新显示」时刷新，主窗随时可能改写默认目标，
+    // 前端若拿旧副本比对，就会误清掉用户刚选的目标。传空串表达「用户已无目标」，
+    // 读取端（启动分支 / reloadInstances）按「目标已不存在」处理，提示重选。
+    if let Ok(store) = app.store("config.json") {
+        let is_current = store
+            .get("default_target")
+            .and_then(|v| v.as_str().map(|s| s == instance_id))
+            .unwrap_or(false);
+        if is_current {
+            store.set("default_target", serde_json::Value::String(String::new()));
+            let _ = store.save();
+        }
+    }
+
     let _ = app.emit("instances-updated", ());
     Ok(())
 }
