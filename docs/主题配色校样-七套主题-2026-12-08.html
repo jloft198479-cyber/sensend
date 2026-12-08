@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>七套主题配色校样 · 为什么看着不纯正</title>
+<style>
+  :root{
+    --paper:#f6f7f8; --card:#fff; --ink:#1a2126; --ink2:#4d565e; --ink3:#7a838b;
+    --line:#e3e7ea; --bad:#C0271F; --badbg:#fdf1f0; --good:#1B7F4B; --goodbg:#eef7f2;
+    --mid:#A15C00; --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.75;font-size:14px}
+  .wrap{max-width:1120px;margin:0 auto;padding:52px 28px 90px}
+  header{margin-bottom:8px}
+  h1{font-size:27px;font-weight:650;letter-spacing:-.4px;margin:0 0 14px}
+  .lede{font-size:14.5px;color:var(--ink2);margin:0;max-width:80ch}
+  .lede b{color:var(--ink);font-weight:600}
+  h2{font-size:17px;font-weight:640;margin:0 0 7px;letter-spacing:-.1px;display:flex;align-items:center;gap:9px}
+  .verdict{font-size:13.5px;color:var(--ink2);margin:0;max-width:78ch}
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px 22px;margin-bottom:20px}
+  .cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:18px}
+  .mini{display:flex;align-items:center;gap:7px;flex:none;padding-top:6px}
+  .arrow{color:var(--ink3);font-size:12px}
+  .mcode{font-family:var(--mono);font-size:11px;color:var(--ink3);background:none;padding:0}
+  .dot{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(0,0,0,.08);flex:none}
+  .tag-keep{font-size:11px;font-weight:500;color:var(--ink3);background:#f1f3f4;border-radius:20px;padding:1px 9px;letter-spacing:.2px}
+
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .single{display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+  .single .swnarrow{max-width:330px}
+  .winwrap{min-width:0}
+  .winlabel{font-size:11.5px;color:var(--ink3);margin-bottom:7px;letter-spacing:.2px}
+  .win{border-radius:11px;overflow:hidden;border:1px solid rgba(0,0,0,.09);
+    background:var(--bg);color:var(--fg);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .wbar{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;
+    background:var(--bg-page);border-bottom:1px solid var(--border-color)}
+  .wbrand{font-size:11.5px;font-weight:600;color:var(--accent-strong);letter-spacing:.2px}
+  .wdots{display:flex;gap:4px}
+  .wdots i{width:6px;height:6px;border-radius:50%;background:var(--gray-border);display:block;opacity:.9}
+  .wbody{padding:11px 13px 10px;display:flex;flex-direction:column;gap:7px}
+  .wline{height:5px;border-radius:3px;background:var(--fg-secondary);opacity:.5}
+  .w1{width:88%} .w2{width:97%;opacity:.36} .w3{width:60%;opacity:.36}
+  .wsel{display:flex;align-items:center;gap:6px;background:var(--accent-light);color:var(--accent-strong);
+    font-size:10.5px;padding:5px 8px;border-radius:5px;font-weight:500}
+  .wsel i{width:5px;height:5px;border-radius:50%;background:var(--accent);flex:none}
+  .winput{font-size:10.5px;color:var(--placeholder);background:var(--gray-input-bg);
+    border:1px solid var(--border-color);border-radius:5px;padding:5px 8px}
+  .wcode{font-family:var(--mono);font-size:10px;color:var(--fg-secondary);background:var(--code-bg);
+    border-radius:5px;padding:5px 8px}
+  .wrow{display:flex;align-items:center;gap:10px;margin-top:2px}
+  .wbtn{background:var(--accent-fill);color:var(--fg-on-accent,#fff);font-size:10.5px;font-weight:600;
+    padding:5px 13px;border-radius:5px}
+  .wlink{font-size:10.5px;color:var(--accent-strong);font-weight:500}
+  .wfoot{display:flex;justify-content:space-between;padding:6px 12px;background:var(--bg-page);
+    border-top:1px solid var(--border-color);font-size:9.5px;color:var(--muted)}
+
+  .swcols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:17px}
+  .swlabel{font-size:11px;color:var(--ink3);margin-bottom:6px;letter-spacing:.2px}
+  .swrow{display:flex;flex-wrap:wrap;gap:6px}
+  .swcell{width:56px}
+  .sw{display:block;height:30px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09)}
+  .swcell code{display:block;font-family:var(--mono);font-size:9px;color:var(--ink3);
+    text-align:center;margin-top:3px;background:none;padding:0;letter-spacing:-.2px}
+
+  table.mtable{width:100%;border-collapse:collapse;margin-top:20px;font-size:12.5px}
+  table.mtable th{text-align:left;font-weight:500;color:var(--ink3);font-size:11.5px;
+    padding:0 12px 7px 0;border-bottom:1px solid var(--line)}
+  table.mtable td{padding:8px 12px 8px 0;border-bottom:1px solid #f1f3f5;vertical-align:baseline}
+  table.mtable td:first-child{color:var(--ink2);width:19%}
+  table.mtable td:nth-child(2),table.mtable td:nth-child(3){width:11%}
+  table.mtable td:last-child{color:var(--ink3);font-size:11.5px;width:auto}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .ok{color:var(--good);font-weight:600}
+  .bad{color:var(--bad);font-weight:600}
+  .mid{color:var(--mid);font-weight:600}
+  .fixnote{margin:16px 0 0;font-size:12.5px;color:var(--ink2);background:#f7f9fa;
+    border-left:2px solid #cfd8de;padding:10px 13px;border-radius:0 6px 6px 0}
+  .fixnote b{color:var(--ink)}
+
+  .intro{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 30px}
+  .icard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 15px}
+  .icard h3{font-size:13px;margin:0 0 7px;font-weight:640}
+  .icard p{margin:0;font-size:12.5px;color:var(--ink2)}
+  .icard .ex{margin-top:10px;font-size:11.5px;color:var(--ink3);border-top:1px dashed #e6eaed;padding-top:9px;
+    line-height:1.9}
+  .hueaxis{position:relative;height:24px;border-radius:6px;margin:22px 0 4px;background:linear-gradient(to right,#F96EA0 0.00%,#F97194 1.67%,#F97389 3.33%,#F9757E 5.00%,#F97772 6.67%,#F97865 8.33%,#F97A58 10.00%,#F97B47 11.67%,#F97C30 13.33%,#F28328 15.00%,#EA8A28 16.67%,#E28F28 18.33%,#DB9428 20.00%,#D39828 21.67%,#CD9C28 23.33%,#C5A028 25.00%,#BEA329 26.67%,#B6A729 28.33%,#AEAA29 30.00%,#A4AE29 31.67%,#99B229 33.33%,#8AB629 35.00%,#77BB29 36.67%,#5AC029 38.33%,#2EC53C 40.00%,#2FC363 41.67%,#2FC179 43.33%,#2FC088 45.00%,#2FBF94 46.67%,#2FBE9F 48.33%,#2FBDA7 50.00%,#2FBCAF 51.67%,#2FBBB7 53.33%,#2FBABE 55.00%,#2EB9C5 56.67%,#2EB8CC 58.33%,#2EB6D3 60.00%,#2EB5DB 61.67%,#2EB3E4 63.33%,#2DB2EE 65.00%,#30AFF8 66.67%,#4DACF8 68.33%,#5FA9F8 70.00%,#6DA5F8 71.67%,#79A2F8 73.33%,#849FF8 75.00%,#8E9CF8 76.67%,#9898F8 78.33%,#A194F8 80.00%,#AB90F8 81.67%,#B58BF8 83.33%,#BF85F8 85.00%,#CB7CF8 86.67%,#DA71F8 88.33%,#EB60F8 90.00%,#F950F1 91.67%,#F95BDB 93.33%,#F962C9 95.00%,#F967BA 96.67%,#F96BAC 98.33%,#F96EA0 100.00%)}
+  .hdot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);
+    box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.14)}
+  .huelabels{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3)}
+  .huecap{font-size:12px;color:var(--ink3);margin:8px 0 0;max-width:78ch}
+  footer{margin-top:32px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 28px}
+  footer h2{margin-bottom:12px}
+  footer ol{margin:0;padding-left:22px;font-size:13px;color:var(--ink2)}
+  footer li{margin-bottom:9px}
+  footer li:last-child{margin-bottom:0}
+  footer code{white-space:nowrap; background:none; padding:0; color:#2a3742; font-weight:600}
+  code{font-family:var(--mono);font-size:12px;background:#eef1f3;padding:1px 5px;border-radius:3px;color:#2c3a45}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>七套主题配色校样：为什么那几套看着不“纯正”</h1>
+  <p class="lede">先把话说死：<b>魅蓝和暗夜不是碰巧好看</b>，它们是七套里唯二把三件事都做对的。
+  其余五套不是颜色选错了，而是栽在三个可以量出来的地方——<b>色没上够</b>、<b>明度不对或三档挤成一块</b>、<b>底/线/字跟主色不是一个季节</b>。
+  下面每套都给“现在 vs 建议”的实测对照，建议值已经过 13 组对比度门禁复算。</p>
+</header>
+
+<div class="hueaxis"><span class="hdot" style="left:42.84%;background:#2CAF68" title="草绿"></span><span class="hdot" style="left:55.30%;background:#009196" title="天青"></span><span class="hdot" style="left:72.17%;background:#3b82f6" title="魅蓝"></span><span class="hdot" style="left:69.21%;background:#31485F" title="墨白"></span><span class="hdot" style="left:17.99%;background:#b3742f" title="秋珀"></span><span class="hdot" style="left:21.74%;background:#e0dcd6" title="夜山"></span><span class="hdot" style="left:43.78%;background:#3dbd7e" title="暗夜"></span></div>
+<div class="huelabels"><span>0°</span><span>60°</span><span>120°</span><span>180°</span><span>240°</span><span>300°</span><span>360°</span></div>
+<p class="huecap">七套主色的色相位置（圆点＝建议值；色带本身按同一套色彩空间画的，位置可信）。<b>色相一个都没改</b>——问题从来不是“挑错颜色”，而是每个颜色<b>用了几分力</b>。夜山的主色是近无彩的“月光”，它真正的身份在底色（h≈158，与草绿、暗夜同一格，这是刻意的白天/黑夜分工）。</p>
+
+<div class="intro">
+  <div class="icard">
+    <h3>① 色上够没有（彩度 C）</h3>
+    <p>主色在它自己的色相里，能用多少彩度就用多少。用不够，就是“灰”“土”“缺墨”。</p>
+    <div class="ex">魅蓝 0.188　　草绿 0.153　　暗夜 0.145<br><b style="color:#C0271F">墨白 0.029（只用了 30%）</b></div>
+  </div>
+  <div class="icard">
+    <h3>② 明度对不对（L*）</h3>
+    <p>浅色主题的主色落在 L* 50–70 才通透；掉到 50 以下就是“阴天的瓷”。</p>
+    <div class="ex">草绿 63.5　　魅蓝 55.6　　秋珀 55.0<br><b style="color:#C0271F">天青 48.1（闷了）</b></div>
+  </div>
+  <div class="icard">
+    <h3>③ 是不是一个季节（Δh）</h3>
+    <p>底、线、字要跟主色同一个色相方向。偏 100° 以上，就是一锅两味。</p>
+    <div class="ex">魅蓝 Δ≤10°　　暗夜全中性无彩<br><b style="color:#C0271F">草绿 132°　　秋珀 156°</b></div>
+  </div>
+</div>
+
+
+<section class="card">
+  <div class="cardhead">
+    <div><h2>草绿</h2><p class="verdict">主色没问题（彩度 0.153、明度 L*63.5，都在好区间）。问题在灰阶：所有“灰”其实都带一点紫（h≈286），跟这身绿差了 132°——一句话，锅碗不是一个灶上的。</p></div>
+    <div class="mini"><span class="dot" style="background:#2CAF68"></span>
+      <span class="arrow">→</span>
+      <span class="dot" style="background:#2CAF68"></span></div>
+  </div>
+  <div class="pair">
+    <div class="winwrap">
+      <div class="winlabel">现状</div>
+      <div class="win m-now-light">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="winwrap">
+      <div class="winlabel">建议</div>
+      <div class="win m-new-light">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div></div>
+  <div class="swcols">
+    <div><div class="swlabel">现在</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#ffffff"></span><code>#ffffff</code></div><div class="swcell"><span class="sw" style="background:#f8f9fa"></span><code>#f8f9fa</code></div><div class="swcell"><span class="sw" style="background:#EAF7EF"></span><code>#EAF7EF</code></div><div class="swcell"><span class="sw" style="background:#2CAF68"></span><code>#2CAF68</code></div><div class="swcell"><span class="sw" style="background:#1B7F4B"></span><code>#1B7F4B</code></div><div class="swcell"><span class="sw" style="background:#1B7F4B"></span><code>#1B7F4B</code></div><div class="swcell"><span class="sw" style="background:#333333"></span><code>#333333</code></div></div></div>
+    <div><div class="swlabel">建议</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#ffffff"></span><code>#ffffff</code></div><div class="swcell"><span class="sw" style="background:#f7faf8"></span><code>#f7faf8</code></div><div class="swcell"><span class="sw" style="background:#EAF7EF"></span><code>#EAF7EF</code></div><div class="swcell"><span class="sw" style="background:#2CAF68"></span><code>#2CAF68</code></div><div class="swcell"><span class="sw" style="background:#1B7F4B"></span><code>#1B7F4B</code></div><div class="swcell"><span class="sw" style="background:#1B7F4B"></span><code>#1B7F4B</code></div><div class="swcell"><span class="sw" style="background:#333333"></span><code>#333333</code></div></div></div>
+  </div>
+  <table class="mtable">
+    <tr><th></th><th>现在</th><th>建议</th><th>这一项在说什么</th></tr>
+    <tr><td>主色彩度 C</td>
+        <td><span class="mono">0.1527</span></td>
+        <td><span class="mono ok">0.1527</span></td>
+        <td>色彩饱和度。低于 0.06 就开始发灰发土，越高越“正”</td></tr>
+    <tr><td>主色明度 L*</td><td><span class="mono">63.5</span></td><td><span class="mono">63.5</span></td>
+        <td>高低本身不分好坏——浅色主题的主色落在 50~70 才通透，深色主题本就要亮；墨色本就要沉</td></tr>
+    <tr><td>三档明度跨度</td><td><span class="mono">16.6</span></td>
+        <td><span class="mono ok">16.6</span></td>
+        <td>装饰/按钮/文字三档要拉开，否则等于同一个色描三遍</td></tr>
+    <tr><td>面层最大色相偏差</td><td><span class="mono bad">132°</span></td><td><span class="mono ok">3°</span></td>
+        <td>底、线、字跟主色差多少度。15° 内算一家人，60° 以上就开始打架</td></tr>
+    <tr><td>对比度门禁</td>
+        <td><span class="ok">13 组全过</span></td>
+        <td><span class="ok">13 组全过</span></td>
+        <td>WCAG 标准，跟 <code>check-contrast.mjs</code> 同一套判据</td></tr>
+  </table>
+  <p class="fixnote"><b>改法：</b>把灰阶的色相拧到绿这边，Δh 从 132° 收到 3°，明度几乎不动。主色一个值没改。</p>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>天青</h2><p class="verdict">青色没选错，但明度卡在 L*48——青在 50 以下就是“闷青”，像阴天的瓷。三档又只差 9.6 点明度，等于同一个色描了三遍。</p></div>
+    <div class="mini"><span class="dot" style="background:#007f84"></span>
+      <span class="arrow">→</span>
+      <span class="dot" style="background:#009196"></span></div>
+  </div>
+  <div class="pair">
+    <div class="winwrap">
+      <div class="winlabel">现状</div>
+      <div class="win m-now-tianqing">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="winwrap">
+      <div class="winlabel">建议</div>
+      <div class="win m-new-tianqing">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div></div>
+  <div class="swcols">
+    <div><div class="swlabel">现在</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#f3fafa"></span><code>#f3fafa</code></div><div class="swcell"><span class="sw" style="background:#e3eeef"></span><code>#e3eeef</code></div><div class="swcell"><span class="sw" style="background:#e3f4f5"></span><code>#e3f4f5</code></div><div class="swcell"><span class="sw" style="background:#007f84"></span><code>#007f84</code></div><div class="swcell"><span class="sw" style="background:#00656a"></span><code>#00656a</code></div><div class="swcell"><span class="sw" style="background:#006b70"></span><code>#006b70</code></div><div class="swcell"><span class="sw" style="background:#192122"></span><code>#192122</code></div></div></div>
+    <div><div class="swlabel">建议</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#f3fafa"></span><code>#f3fafa</code></div><div class="swcell"><span class="sw" style="background:#e5eff0"></span><code>#e5eff0</code></div><div class="swcell"><span class="sw" style="background:#e3f4f5"></span><code>#e3f4f5</code></div><div class="swcell"><span class="sw" style="background:#009196"></span><code>#009196</code></div><div class="swcell"><span class="sw" style="background:#00656a"></span><code>#00656a</code></div><div class="swcell"><span class="sw" style="background:#00777c"></span><code>#00777c</code></div><div class="swcell"><span class="sw" style="background:#192122"></span><code>#192122</code></div></div></div>
+  </div>
+  <table class="mtable">
+    <tr><th></th><th>现在</th><th>建议</th><th>这一项在说什么</th></tr>
+    <tr><td>主色彩度 C</td>
+        <td><span class="mono">0.0921</span></td>
+        <td><span class="mono ok">0.1014</span></td>
+        <td>色彩饱和度。低于 0.06 就开始发灰发土，越高越“正”</td></tr>
+    <tr><td>主色明度 L*</td><td><span class="mono">48.1</span></td><td><span class="mono">54.5</span></td>
+        <td>高低本身不分好坏——浅色主题的主色落在 50~70 才通透，深色主题本就要亮；墨色本就要沉</td></tr>
+    <tr><td>三档明度跨度</td><td><span class="mono">9.6</span></td>
+        <td><span class="mono ok">16.0</span></td>
+        <td>装饰/按钮/文字三档要拉开，否则等于同一个色描三遍</td></tr>
+    <tr><td>面层最大色相偏差</td><td><span class="mono ok">6°</span></td><td><span class="mono ok">7°</span></td>
+        <td>底、线、字跟主色差多少度。15° 内算一家人，60° 以上就开始打架</td></tr>
+    <tr><td>对比度门禁</td>
+        <td><span class="ok">13 组全过</span></td>
+        <td><span class="ok">13 组全过</span></td>
+        <td>WCAG 标准，跟 <code>check-contrast.mjs</code> 同一套判据</td></tr>
+  </table>
+  <p class="fixnote"><b>改法：</b>主色抬到 L*54.5（进通透区），按钮档跟着抬 4 点，三档跨度 9.6→16；次面顺手收掉一层灰。色相不动。</p>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>魅蓝<span class="tag-keep">建议不动</span></h2>
+    <p class="verdict">主色彩度 0.188 是七套里最高的，灰阶 h250、冷白底 h265、主色 h260——全家在同一个色相方向上，没有一处打架。这就是“纯正”的真正来源：不是色号挑得好，是整页气候统一。</p></div>
+    <div class="mini"><span class="dot" style="background:#3b82f6"></span><code class="mcode">#3b82f6</code></div>
+  </div>
+  <div class="single">
+    <div class="winwrap">
+      <div class="winlabel">它就是标准答案的样子（保持原样）</div>
+      <div class="win m-now-tech">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="swnarrow"><div class="swrow"><div class="swcell"><span class="sw" style="background:#fbfcfe"></span><code>#fbfcfe</code></div><div class="swcell"><span class="sw" style="background:#f2f5f9"></span><code>#f2f5f9</code></div><div class="swcell"><span class="sw" style="background:#e6effd"></span><code>#e6effd</code></div><div class="swcell"><span class="sw" style="background:#3b82f6"></span><code>#3b82f6</code></div><div class="swcell"><span class="sw" style="background:#2359C4"></span><code>#2359C4</code></div><div class="swcell"><span class="sw" style="background:#2A63D6"></span><code>#2A63D6</code></div><div class="swcell"><span class="sw" style="background:#1f2937"></span><code>#1f2937</code></div></div></div>
+  </div>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>墨白</h2><p class="verdict">叫“墨”，实测彩度只用到色域上限的 30%（C=0.029）——那不是墨，是打印机缺墨的灰。更麻烦的是主色文字档和正文几乎同色，主次分不开。</p></div>
+    <div class="mini"><span class="dot" style="background:#374653"></span>
+      <span class="arrow">→</span>
+      <span class="dot" style="background:#31485F"></span></div>
+  </div>
+  <div class="pair">
+    <div class="winwrap">
+      <div class="winlabel">现状</div>
+      <div class="win m-now-ink">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="winwrap">
+      <div class="winlabel">建议</div>
+      <div class="win m-new-ink">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div></div>
+  <div class="swcols">
+    <div><div class="swlabel">现在</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#ffffff"></span><code>#ffffff</code></div><div class="swcell"><span class="sw" style="background:#eef2f5"></span><code>#eef2f5</code></div><div class="swcell"><span class="sw" style="background:#ecf3f9"></span><code>#ecf3f9</code></div><div class="swcell"><span class="sw" style="background:#374653"></span><code>#374653</code></div><div class="swcell"><span class="sw" style="background:#1a222b"></span><code>#1a222b</code></div><div class="swcell"><span class="sw" style="background:#313f4c"></span><code>#313f4c</code></div><div class="swcell"><span class="sw" style="background:#1a1f24"></span><code>#1a1f24</code></div></div></div>
+    <div><div class="swlabel">建议</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#ffffff"></span><code>#ffffff</code></div><div class="swcell"><span class="sw" style="background:#eef2f5"></span><code>#eef2f5</code></div><div class="swcell"><span class="sw" style="background:#e9f1f9"></span><code>#e9f1f9</code></div><div class="swcell"><span class="sw" style="background:#31485F"></span><code>#31485F</code></div><div class="swcell"><span class="sw" style="background:#22303E"></span><code>#22303E</code></div><div class="swcell"><span class="sw" style="background:#2D4054"></span><code>#2D4054</code></div><div class="swcell"><span class="sw" style="background:#1a1f24"></span><code>#1a1f24</code></div></div></div>
+  </div>
+  <table class="mtable">
+    <tr><th></th><th>现在</th><th>建议</th><th>这一项在说什么</th></tr>
+    <tr><td>主色彩度 C</td>
+        <td><span class="mono bad">0.0294</span></td>
+        <td><span class="mono">0.0486</span></td>
+        <td>色彩饱和度。低于 0.06 就开始发灰发土，越高越“正”</td></tr>
+    <tr><td>主色明度 L*</td><td><span class="mono">28.9</span></td><td><span class="mono">29.7</span></td>
+        <td>高低本身不分好坏——浅色主题的主色落在 50~70 才通透，深色主题本就要亮；墨色本就要沉</td></tr>
+    <tr><td>三档明度跨度</td><td><span class="mono">16.1</span></td>
+        <td><span class="mono mid">10.5</span></td>
+        <td>装饰/按钮/文字三档要拉开，否则等于同一个色描三遍</td></tr>
+    <tr><td>面层最大色相偏差</td><td><span class="mono ok">5°</span></td><td><span class="mono ok">9°</span></td>
+        <td>底、线、字跟主色差多少度。15° 内算一家人，60° 以上就开始打架</td></tr>
+    <tr><td>对比度门禁</td>
+        <td><span class="ok">13 组全过</span></td>
+        <td><span class="ok">13 组全过</span></td>
+        <td>WCAG 标准，跟 <code>check-contrast.mjs</code> 同一套判据</td></tr>
+  </table>
+  <p class="fixnote"><b>改法：</b>墨色彩度翻倍到 0.049（看得出是蓝），主色文字档从 L*12.8 抬到 19.2，与正文（L*11）分开。三档跨度因此略收窄——这是故意的：宁可三档挤一点，也不能让“主色文字”和正文糊在一起。</p>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>秋珀</h2><p class="verdict">琥珀只用到 67% 彩度，所以发土；更麻烦的是纸偏暖（h68）而字刻意调成了冷墨（h271）——差 156°，暖纸配冷字，冷暖在打架。</p></div>
+    <div class="mini"><span class="dot" style="background:#aa7a46"></span>
+      <span class="arrow">→</span>
+      <span class="dot" style="background:#b3742f"></span></div>
+  </div>
+  <div class="pair">
+    <div class="winwrap">
+      <div class="winlabel">现状</div>
+      <div class="win m-now-wenyi">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="winwrap">
+      <div class="winlabel">建议</div>
+      <div class="win m-new-wenyi">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div></div>
+  <div class="swcols">
+    <div><div class="swlabel">现在</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#fbf9f7"></span><code>#fbf9f7</code></div><div class="swcell"><span class="sw" style="background:#f1efec"></span><code>#f1efec</code></div><div class="swcell"><span class="sw" style="background:#f6eee6"></span><code>#f6eee6</code></div><div class="swcell"><span class="sw" style="background:#aa7a46"></span><code>#aa7a46</code></div><div class="swcell"><span class="sw" style="background:#7b5022"></span><code>#7b5022</code></div><div class="swcell"><span class="sw" style="background:#8c5e2c"></span><code>#8c5e2c</code></div><div class="swcell"><span class="sw" style="background:#26272a"></span><code>#26272a</code></div></div></div>
+    <div><div class="swlabel">建议</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#fcfaf6"></span><code>#fcfaf6</code></div><div class="swcell"><span class="sw" style="background:#f3efe8"></span><code>#f3efe8</code></div><div class="swcell"><span class="sw" style="background:#f7ede1"></span><code>#f7ede1</code></div><div class="swcell"><span class="sw" style="background:#b3742f"></span><code>#b3742f</code></div><div class="swcell"><span class="sw" style="background:#7d4b18"></span><code>#7d4b18</code></div><div class="swcell"><span class="sw" style="background:#8e5819"></span><code>#8e5819</code></div><div class="swcell"><span class="sw" style="background:#292724"></span><code>#292724</code></div></div></div>
+  </div>
+  <table class="mtable">
+    <tr><th></th><th>现在</th><th>建议</th><th>这一项在说什么</th></tr>
+    <tr><td>主色彩度 C</td>
+        <td><span class="mono">0.0911</span></td>
+        <td><span class="mono ok">0.1148</span></td>
+        <td>色彩饱和度。低于 0.06 就开始发灰发土，越高越“正”</td></tr>
+    <tr><td>主色明度 L*</td><td><span class="mono">55.0</span></td><td><span class="mono">54.3</span></td>
+        <td>高低本身不分好坏——浅色主题的主色落在 50~70 才通透，深色主题本就要亮；墨色本就要沉</td></tr>
+    <tr><td>三档明度跨度</td><td><span class="mono">17.0</span></td>
+        <td><span class="mono ok">17.5</span></td>
+        <td>装饰/按钮/文字三档要拉开，否则等于同一个色描三遍</td></tr>
+    <tr><td>面层最大色相偏差</td><td><span class="mono bad">156°</span></td><td><span class="mono mid">17°</span></td>
+        <td>底、线、字跟主色差多少度。15° 内算一家人，60° 以上就开始打架</td></tr>
+    <tr><td>对比度门禁</td>
+        <td><span class="ok">13 组全过</span></td>
+        <td><span class="ok">13 组全过</span></td>
+        <td>WCAG 标准，跟 <code>check-contrast.mjs</code> 同一套判据</td></tr>
+  </table>
+  <p class="fixnote"><b>改法：</b>琥珀提到 83~90%（真·琥珀）；文字从冷墨回到“暖黑”，Δh 从 156° 收到 17°。纸面彩度收薄，不再发黄。</p>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>夜山</h2><p class="verdict">主色是故意的“月光”（近无彩），这个思路没问题。问题是三档只差 5 点明度——主按钮跟普通元素一样暗，深底上根本“亮不起来”。</p></div>
+    <div class="mini"><span class="dot" style="background:#d8d4ce"></span>
+      <span class="arrow">→</span>
+      <span class="dot" style="background:#e0dcd6"></span></div>
+  </div>
+  <div class="pair">
+    <div class="winwrap">
+      <div class="winlabel">现状</div>
+      <div class="win m-now-yeyan">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="winwrap">
+      <div class="winlabel">建议</div>
+      <div class="win m-new-yeyan">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div></div>
+  <div class="swcols">
+    <div><div class="swlabel">现在</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#202823"></span><code>#202823</code></div><div class="swcell"><span class="sw" style="background:#29312c"></span><code>#29312c</code></div><div class="swcell"><span class="sw" style="background:#443f38"></span><code>#443f38</code></div><div class="swcell"><span class="sw" style="background:#d8d4ce"></span><code>#d8d4ce</code></div><div class="swcell"><span class="sw" style="background:#e6e2dd"></span><code>#e6e2dd</code></div><div class="swcell"><span class="sw" style="background:#dbd6d1"></span><code>#dbd6d1</code></div><div class="swcell"><span class="sw" style="background:#dbdddb"></span><code>#dbdddb</code></div></div></div>
+    <div><div class="swlabel">建议</div><div class="swrow"><div class="swcell"><span class="sw" style="background:#1e2823"></span><code>#1e2823</code></div><div class="swcell"><span class="sw" style="background:#28332c"></span><code>#28332c</code></div><div class="swcell"><span class="sw" style="background:#443f38"></span><code>#443f38</code></div><div class="swcell"><span class="sw" style="background:#e0dcd6"></span><code>#e0dcd6</code></div><div class="swcell"><span class="sw" style="background:#f2efeb"></span><code>#f2efeb</code></div><div class="swcell"><span class="sw" style="background:#ece8e2"></span><code>#ece8e2</code></div><div class="swcell"><span class="sw" style="background:#dbdddb"></span><code>#dbdddb</code></div></div></div>
+  </div>
+  <table class="mtable">
+    <tr><th></th><th>现在</th><th>建议</th><th>这一项在说什么</th></tr>
+    <tr><td>主色彩度 C</td>
+        <td><span class="mono bad">0.0093</span></td>
+        <td><span class="mono">0.0092</span></td>
+        <td>色彩饱和度。低于 0.06 就开始发灰发土，越高越“正”</td></tr>
+    <tr><td>主色明度 L*</td><td><span class="mono">85.1</span></td><td><span class="mono">87.9</span></td>
+        <td>高低本身不分好坏——浅色主题的主色落在 50~70 才通透，深色主题本就要亮；墨色本就要沉</td></tr>
+    <tr><td>三档明度跨度</td><td><span class="mono">5.0</span></td>
+        <td><span class="mono ok">6.7</span></td>
+        <td>装饰/按钮/文字三档要拉开，否则等于同一个色描三遍</td></tr>
+    <tr><td>面层最大色相偏差</td><td><span class="mono bad">83°</span></td><td><span class="mono bad">79°</span></td>
+        <td>底、线、字跟主色差多少度。15° 内算一家人，60° 以上就开始打架</td></tr>
+    <tr><td>对比度门禁</td>
+        <td><span class="ok">13 组全过</span></td>
+        <td><span class="ok">13 组全过</span></td>
+        <td>WCAG 标准，跟 <code>check-contrast.mjs</code> 同一套判据</td></tr>
+  </table>
+  <p class="fixnote"><b>改法：</b>按钮档抬到 L*92.1、悬停 96.0（主色文字档 94.6），三档跨度 5.0→6.7；底色墨绿的彩度从 0.0146 提到 0.0168，看得出是绿而不是灰。</p>
+</section>
+<section class="card">
+  <div class="cardhead">
+    <div><h2>暗夜<span class="tag-keep">建议不动</span></h2>
+    <p class="verdict">中性黑底（彩度 0）+ 高彩亮绿（0.145、L*71）是深色系的标准高级做法：底不带色，亮点才立得住。硬要给它加色反而会脏。</p></div>
+    <div class="mini"><span class="dot" style="background:#3dbd7e"></span><code class="mcode">#3dbd7e</code></div>
+  </div>
+  <div class="single">
+    <div class="winwrap">
+      <div class="winlabel">它就是标准答案的样子（保持原样）</div>
+      <div class="win m-now-dark">
+        <div class="wbar"><span class="wbrand">Sensend</span><span class="wdots"><i></i><i></i><i></i></span></div>
+        <div class="wbody">
+          <div class="wline w1"></div><div class="wline w2"></div><div class="wline w3"></div>
+          <div class="wsel"><i></i>今天要写的东西</div>
+          <div class="winput">写下此刻的想法…</div>
+          <div class="wcode">const a = 1</div>
+          <div class="wrow"><span class="wbtn">发送</span><span class="wlink">查看全部</span></div>
+        </div>
+        <div class="wfoot"><span>已保存</span><span>1,284 字</span></div>
+      </div>
+    </div>
+    <div class="swnarrow"><div class="swrow"><div class="swcell"><span class="sw" style="background:#1a1a1a"></span><code>#1a1a1a</code></div><div class="swcell"><span class="sw" style="background:#232323"></span><code>#232323</code></div><div class="swcell"><span class="sw" style="background:#1F3A2C"></span><code>#1F3A2C</code></div><div class="swcell"><span class="sw" style="background:#3dbd7e"></span><code>#3dbd7e</code></div><div class="swcell"><span class="sw" style="background:#4ACA8A"></span><code>#4ACA8A</code></div><div class="swcell"><span class="sw" style="background:#3DBD7E"></span><code>#3DBD7E</code></div><div class="swcell"><span class="sw" style="background:#e4e4e4"></span><code>#e4e4e4</code></div></div></div>
+  </div>
+</section>
+
+<footer>
+  <h2>真要动手时，这几处联动不是可选项</h2>
+  <ol>
+    <li><code>useTheme.ts</code> 的 <code>windowBg</code> 必须等于该主题的 <code>--bg</code>，否则切主题会先闪一帧别的颜色。这次动到底色的只有 <b>秋珀</b>（→ <code>#fcfaf6</code>）和 <b>夜山</b>（→ <code>#1e2823</code>），其余五套的 <code>--bg</code> 没动。</li>
+    <li>菜单里的色点 <code>preview</code> 跟着看：<b>天青</b> → <code>#009196</code>、<b>秋珀</b> → <code>#b3742f</code>。墨白、夜山的色点取的是“身份色”而不是主色（代码注释里写明了这是有意的），可以不动。</li>
+    <li>门禁已按建议值全量复算：<b>五套 13 组对比度全部 PASS</b>，不存在“改完掉下去”的情况；主题变量数、同构性也没动，只改色值。</li>
+    <li>设计规范文档（<code>docs/Sensend-界面设计规范与整改方案-v1.0-20261116.docx</code>，正文 v1.1）里记录的颜色需要同步改，否则文档和代码会再一次对不上。</li>
+    <li>七套主题的注释头（每份 CSS 顶部那段“为什么是这个色”）也要跟着更新，尤其是天青、墨白、秋珀、夜山——那里现在写的是上一轮的理由，改完就不成立了。</li>
+  </ol>
+</footer>
+</div>
+<style>
+.m-now-light{--bg:#ffffff;--bg-page:#f8f9fa;--fg:#333333;--fg-secondary:#666666;--muted:#6B6B6B;--accent:#2CAF68;--accent-strong:#1B7F4B;--accent-fill:#1B7F4B;--accent-light:#EAF7EF;--code-bg:#f5f5f5;--border-color:rgba(0, 0, 0, 0.08);--gray-input-bg:#fafafa;--gray-border:#e4e4e7;--gray-hover:#f4f4f5;--placeholder:#707070}
+.m-new-light{--bg:#ffffff;--bg-page:#f7faf8;--fg:#333333;--fg-secondary:#666666;--muted:#6B6B6B;--accent:#2CAF68;--accent-strong:#1B7F4B;--accent-fill:#1B7F4B;--accent-light:#EAF7EF;--code-bg:#eff3f0;--border-color:rgba(20, 45, 30, 0.09);--gray-input-bg:#f9fbfa;--gray-border:#e2e9e4;--gray-hover:#f3f6f4;--placeholder:#707070}
+.m-now-tianqing{--bg:#f3fafa;--bg-page:#e3eeef;--fg:#192122;--fg-secondary:#445050;--muted:#5f6a6b;--accent:#007f84;--accent-strong:#00656a;--accent-fill:#006b70;--accent-light:#e3f4f5;--code-bg:#ecf6f6;--border-color:rgba(18, 56, 60, 0.12);--gray-input-bg:#f5fcfc;--gray-border:#d8e3e4;--gray-hover:#eef7f7;--placeholder:#697474}
+.m-new-tianqing{--bg:#f3fafa;--bg-page:#e5eff0;--fg:#192122;--fg-secondary:#445050;--muted:#5f6a6b;--accent:#009196;--accent-strong:#00656a;--accent-fill:#00777c;--accent-light:#e3f4f5;--code-bg:#ecf6f6;--border-color:rgba(18, 56, 60, 0.12);--gray-input-bg:#f5fcfc;--gray-border:#ddeaea;--gray-hover:#eef7f7;--placeholder:#697474}
+.m-now-tech{--bg:#fbfcfe;--bg-page:#f2f5f9;--fg:#1f2937;--fg-secondary:#4b5563;--muted:#5F6B7C;--accent:#3b82f6;--accent-strong:#2359C4;--accent-fill:#2A63D6;--accent-light:#e6effd;--code-bg:#eef2f7;--border-color:rgba(30, 58, 138, 0.12);--gray-input-bg:#f8fafc;--gray-border:#e5e7eb;--gray-hover:#f1f4f8;--placeholder:#667284}
+.m-new-tech{--bg:#fbfcfe;--bg-page:#f2f5f9;--fg:#1f2937;--fg-secondary:#4b5563;--muted:#5F6B7C;--accent:#3b82f6;--accent-strong:#2359C4;--accent-fill:#2A63D6;--accent-light:#e6effd;--code-bg:#eef2f7;--border-color:rgba(30, 58, 138, 0.12);--gray-input-bg:#f8fafc;--gray-border:#e5e7eb;--gray-hover:#f1f4f8;--placeholder:#667284}
+.m-now-ink{--bg:#ffffff;--bg-page:#eef2f5;--fg:#1a1f24;--fg-secondary:#444f5a;--muted:#5f6973;--accent:#374653;--accent-strong:#1a222b;--accent-fill:#313f4c;--accent-light:#ecf3f9;--code-bg:#f1f5f8;--border-color:rgba(20, 30, 40, 0.12);--gray-input-bg:#f8fbfe;--gray-border:#dde2e6;--gray-hover:#f4f7fa;--placeholder:#6b747e}
+.m-new-ink{--bg:#ffffff;--bg-page:#eef2f5;--fg:#1a1f24;--fg-secondary:#444f5a;--muted:#5f6973;--accent:#31485F;--accent-strong:#22303E;--accent-fill:#2D4054;--accent-light:#e9f1f9;--code-bg:#f1f5f8;--border-color:rgba(20, 30, 40, 0.12);--gray-input-bg:#f8fbfe;--gray-border:#dde2e6;--gray-hover:#f4f7fa;--placeholder:#6b747e}
+.m-now-wenyi{--bg:#fbf9f7;--bg-page:#f1efec;--fg:#26272a;--fg-secondary:#4d5055;--muted:#676a6e;--accent:#aa7a46;--accent-strong:#7b5022;--accent-fill:#8c5e2c;--accent-light:#f6eee6;--code-bg:#f5f2ee;--border-color:rgba(48, 44, 38, 0.14);--gray-input-bg:#f6f5f2;--gray-border:#e5e0db;--gray-hover:#f3f1ee;--placeholder:#6d6f73}
+.m-new-wenyi{--bg:#fcfaf6;--bg-page:#f3efe8;--fg:#292724;--fg-secondary:#534F4A;--muted:#6C6965;--accent:#b3742f;--accent-strong:#7d4b18;--accent-fill:#8e5819;--accent-light:#f7ede1;--code-bg:#f6f1e9;--border-color:rgba(60, 50, 35, 0.13);--gray-input-bg:#fbf8f3;--gray-border:#e6ddd2;--gray-hover:#f5f1ea;--placeholder:#716F6B}
+.m-now-yeyan{--bg:#202823;--bg-page:#29312c;--fg:#dbdddb;--fg-secondary:#a2a7a3;--muted:#989e9a;--accent:#d8d4ce;--accent-strong:#e6e2dd;--accent-fill:#dbd6d1;--accent-light:#443f38;--code-bg:#2a322d;--border-color:rgba(230, 235, 232, 0.10);--gray-input-bg:#272f2a;--gray-border:#404944;--gray-hover:#2c3430;--placeholder:#919793}
+.m-new-yeyan{--bg:#1e2823;--bg-page:#28332c;--fg:#dbdddb;--fg-secondary:#a2a7a3;--muted:#989e9a;--accent:#e0dcd6;--accent-strong:#f2efeb;--accent-fill:#ece8e2;--accent-light:#443f38;--code-bg:#29332d;--border-color:rgba(230, 235, 232, 0.10);--gray-input-bg:#26302a;--gray-border:#3f4a43;--gray-hover:#2b3630;--placeholder:#919793}
+.m-now-dark{--bg:#1a1a1a;--bg-page:#232323;--fg:#e4e4e4;--fg-secondary:#a0a0a0;--muted:#9A9A9A;--accent:#3dbd7e;--accent-strong:#4ACA8A;--accent-fill:#3DBD7E;--accent-light:#1F3A2C;--code-bg:#2a2a2a;--border-color:rgba(255, 255, 255, 0.10);--gray-input-bg:#282828;--gray-border:#3a3a3a;--gray-hover:#2e2e2e;--placeholder:#8F8F8F}
+.m-new-dark{--bg:#1a1a1a;--bg-page:#232323;--fg:#e4e4e4;--fg-secondary:#a0a0a0;--muted:#9A9A9A;--accent:#3dbd7e;--accent-strong:#4ACA8A;--accent-fill:#3DBD7E;--accent-light:#1F3A2C;--code-bg:#2a2a2a;--border-color:rgba(255, 255, 255, 0.10);--gray-input-bg:#282828;--gray-border:#3a3a3a;--gray-hover:#2e2e2e;--placeholder:#8F8F8F}
+</style>
+</body>
+</html>

@@ -27,11 +27,11 @@ export interface ThemeMeta {
 //   4. 数组顺序 = 菜单顺序：先浅色（冷→暖）后深色，七套不要乱插，用户是按"亮/暗"找东西的。
 export const THEMES: ThemeMeta[] = [
   { id: 'light', name: '草绿', preview: '#2CAF68', windowBg: '#ffffff', dark: false },
-  { id: 'tianqing', name: '天青', preview: '#007f84', windowBg: '#f3fafa', dark: false },
+  { id: 'tianqing', name: '天青', preview: '#009196', windowBg: '#f3fafa', dark: false },
   { id: 'tech', name: '魅蓝', preview: '#3b82f6', windowBg: '#fbfcfe', dark: false },
   { id: 'ink', name: '墨白', preview: '#5A6570', windowBg: '#ffffff', dark: false },
-  { id: 'wenyi', name: '秋珀', preview: '#aa7a46', windowBg: '#fbf9f7', dark: false },
-  { id: 'yeyan', name: '夜山', preview: '#2c3a33', windowBg: '#202823', dark: true },
+  { id: 'wenyi', name: '秋珀', preview: '#b3742f', windowBg: '#fcfaf6', dark: false },
+  { id: 'yeyan', name: '夜山', preview: '#2c3a33', windowBg: '#1e2823', dark: true },
   { id: 'dark', name: '暗夜', preview: '#1a1a1a', windowBg: '#1a1a1a', dark: true },
 ]
 

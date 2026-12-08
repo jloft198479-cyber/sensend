@@ -1,14 +1,22 @@
 /* ═══ 浅色主题（默认）═══
    主题只定义"颜色相关"变量；新增主题 = 复制本文件改色值 + 换 data-theme 选择器 + useTheme.ts 注册
-   规范 v1.0 批 1：主色拆三档角色（accent 装饰 / accent-strong 可读 / accent-fill 填充），
-   并补齐 control-border / placeholder / warning / scrim / shadow-color / focus-ring */
+规范 v1.0 批 1：主色拆三档角色（accent 装饰 / accent-strong 可读 / accent-fill 填充），
+   并补齐 control-border / placeholder / warning / scrim / shadow-color / focus-ring
+
+   2026-12-08 配色复核（起因：七套里只有魅蓝/暗夜看着纯正，其余"不够雅"）：
+   实测本套主色是合格的（C 0.153 / L*63.5 / h154，彩度用到色域上限的 91%），
+   真正的问题在**灰阶的色相站到了对面**——原色板 #f8f9fa / #f4f4f5 / #e4e4e7 / #d4d4d8
+   全落在 h≈248~286°（偏紫的冷灰），与主色绿 h154° 相差 132°。
+   主色再正，架在一堆紫灰上也像"贴上去的"，这就是"不够纯正"的来源。
+   对策：灰阶色相拧到 h≈150°、彩度 0.002~0.011（几乎看不出绿，但整页是一个季节），
+   明度基本不动。**主色一个值都没改**——它本来就没错。 */
 
 :root {
   /* === Sensend 配色体系 V2 === */
 
   /* 背景层 */
   --bg: #ffffff;
-  --bg-page: #f8f9fa;
+  --bg-page: #f7faf8;          /* 2026-12-08：冷灰 h248 → 淡绿灰 h150，明度基本不动 */
 
   /* 文字层级 */
   --fg: #333333;
@@ -17,7 +25,7 @@
   --placeholder: #707070;
 
   /* 边框 & 分隔 */
-  --border-color: rgba(0, 0, 0, 0.08);
+  --border-color: rgba(20, 45, 30, 0.09);   /* 分隔线也带绿墨调，避免纯黑线在绿灰面上发脏 */
   --control-border: #8A8A8A;   /* 控件描边（对输入底 ≥3:1，方案 P1-5） */
 
   /* 主色 — 印象笔记风格绿（三档角色，禁止混用） */
@@ -45,11 +53,11 @@
   --plat-default: #8b949e;
   --plat-glyph: #ffffff;
 
-  /* 灰度色板（统一中性灰；--gray-border 保留给旧引用，批 2/3 收口） */
-  --gray-border: #e4e4e7;
-  --gray-hover: #f4f4f5;
-  --gray-input-bg: #fafafa;
-  --gray-scrollbar: #d4d4d8;
+/* 灰度色板（淡绿灰：与主色同色相 h≈150；--gray-border 保留给旧引用，批 2/3 收口） */
+  --gray-border: #e2e9e4;      /* 原 #e4e4e7 是 h286 的紫灰，与主色差 132° */
+  --gray-hover: #f3f6f4;
+  --gray-input-bg: #f9fbfa;
+  --gray-scrollbar: #d2dad4;   /* 原 #d4d4d8 同样偏紫 */
 
   /* 交互状态 */
   --bg-hover: rgba(0, 0, 0, 0.06);
@@ -62,8 +70,8 @@
   --scrim-bg: rgba(0, 0, 0, 0.35);
   --shadow-color: #000000;
 
-  /* 编辑器专用 */
-  --code-bg: #f5f5f5;
+/* 编辑器专用 */
+  --code-bg: #eff3f0;          /* 原 #f5f5f5 是纯中性，代码块在绿灰面里像一块补丁 */
 
   /* 滚动条 */
   --scrollbar-thumb: rgba(0, 0, 0, 0.1);
