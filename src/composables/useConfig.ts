@@ -251,9 +251,11 @@ export function useConfig() {
       await invoke('delete_platform_instance', { instanceId: id })
       instances.value = instances.value.filter(i => i.id !== id)
       // [ZC-10] 删掉的若正是默认目标，后端也要清，不能只清前端：
-      // 否则 config.json 里留着幽灵 id，下次启动 get_default_target 照样返回它，
-      // 主窗 D-02 分支会弹"上次默认发送目标已被删除"——用户刚删完却被通知"被删除"。
-      // 传空串：读取方按 falsy 视为"从未设置"，走首次初始化回落，不产生假告警。
+      // 否则 config.json 里留着幽灵 id，下次启动 get_default_target 照样返回它。
+      // 传空串表达「用户已清空目标」。
+      // 注意：2026-12-08 起读取端把空串按「目标已不存在」处理（置空 + 提示重选，
+      // 与 D-02 同一口径「绝不悄悄改发到别处」），不再视为「从未设置」回落本地文件夹。
+      // 即用户手动删掉在用的目标后，下次启动会被提示重选——这是有意为之，不是假告警。
       if (defaultTargetId.value === id) {
         defaultTargetId.value = null
         try {
@@ -269,27 +271,15 @@ export function useConfig() {
     }
   }
 
-  /** [ZC-10] 设为默认发送目标。后端 set_default_target 会 emit instances-updated，
-   *  主窗监听后 reloadInstances 重读 default_target → 底栏当前目标随之同步 */
-  async function setAsDefault(id: string) {
-    if (defaultTargetId.value === id) return
-    try {
-      await invoke('set_default_target', { targetId: id })
-      defaultTargetId.value = id
-      const name = instances.value.find(i => i.id === id)?.name || ''
-      useToast().success(`已设为默认发送目标：${name}`)
-    } catch (e) {
-      console.error('设置默认目标失败:', e)
-      useToast().error(`设置默认目标失败：${(e as any)?.message ?? e}`)
-    }
-  }
+  // 「设为默认发送目标」已于 2026-12-08 拆除：改目标的唯一入口是正文打 @，
+  // 那一下既完成选择、也把它写进 config.json，无需管理页再开一扇门。
+  // defaultTargetId 只作只读用途：卡片显示"现在发往哪儿" + 删实例时判断是否要清掉记忆。
 
   return {
     instances,
     platformTypes,
     loaded,
     defaultTargetId,
-    setAsDefault,
     showForm,
     editingInstanceId,
     configForm,

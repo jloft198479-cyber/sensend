@@ -25,7 +25,6 @@ const {
   isDirty,
   loaded,
   defaultTargetId,
-  setAsDefault,
   loadData,
   openAddModal,
   openEditModal,
@@ -225,8 +224,10 @@ onMounted(() => {
 
     <!-- ═══ 已配置页面列表 ═══ -->
     <div v-else key="list" class="list-section">
-      <!-- [ZC-10] 当前目标卡：管理页此前唯一管不了的事就是默认目标。loaded 后才渲染，
-           骨架期不出现（否则又会像 ZC-03 之前那样先说一句假话） -->
+      <!-- [ZC-10] 当前目标卡：**只读状态**（2026-12-08 起不再提供「设为当前」按钮）。
+           改目标的唯一入口是正文打 @，那一下既完成选择也把它记进 config.json；
+           在这儿再放一个按钮就是同一个值开第二扇门——而且按钮改了主窗不跟着变，
+           反而更糟。loaded 后才渲染，骨架期不出现（否则会先说一句假话）。 -->
       <div v-if="loaded" class="default-target-card" :class="{ 'is-unset': !currentDefaultTarget }">
         <template v-if="currentDefaultTarget">
           <!-- [ZC-13] 图标走 TargetIcon 单一渲染点，类型用全局 .type-badge -->
@@ -236,11 +237,12 @@ onMounted(() => {
             <span class="dt-meta">
               当前目标
               <span class="type-badge">{{ dtTypeName }}</span>
+              <span class="dt-hint">正文打 @ 可换</span>
             </span>
           </div>
         </template>
         <template v-else>
-          <span class="dt-empty">未设置默认目标，发送时按下方列表首个可用目标</span>
+          <span class="dt-empty">还没选过发送目标 —— 在正文打 @ 选一个</span>
         </template>
       </div>
       <!-- [ZC-03] 加载中：骨架占位（卡片几何与真实条目一致，数据到来不跳动）；不许在数据未落地前说"还没有配置" -->
@@ -287,10 +289,6 @@ onMounted(() => {
             </button>
             <button v-if="showDeleteConfirm === inst.id" class="cancel-delete" @click.stop="showDeleteConfirm = null" aria-label="取消删除">
               取消
-            </button>
-            <button v-if="defaultTargetId !== inst.id" class="set-default-btn"
-              @click.stop="setAsDefault(inst.id)" title="设为默认发送目标" aria-label="设为默认发送目标">
-              设为当前
             </button>
             <button class="icon-btn" @click.stop="openEditModal(inst)" title="编辑" aria-label="编辑">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -686,9 +684,9 @@ onMounted(() => {
   box-shadow: var(--shadow-e1);
 }
 
-/* [ZC-10] 当前目标卡：默认目标从"藏在底栏"提升到管理中心的一等公民。
-   图标规格与 InstanceMenu.vue 的 .inst-icon 同源（字形规则已在 types/platform.ts
-   单一化；样式层收敛等 B3 ZC-13 的共享组件） */
+/* [ZC-10] 当前目标卡：**只读状态**，不是第二扇改目标的门（2026-12-08）。
+   改目标唯一入口是正文打 @ —— 那一下既完成选择、也把它记进 config.json。
+   这里只回答"现在发往哪儿"，不再提供按钮。 */
 .default-target-card {
   display: flex;
   align-items: center;
@@ -725,23 +723,10 @@ onMounted(() => {
   font-size: var(--text-xs);
   color: var(--muted);
 }
-/* [ZC-10] 行内"设为当前"：次要按钮，hover 才亮出目标色（与删除红的 hover 逻辑对齐） */
-.set-default-btn {
-  height: var(--control-h-xs);
-  padding: 0 var(--space-8);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: 500;
+/* 改目标的指路：按钮拆了，这里必须留一句"去哪改"，否则用户找不到入口。
+   颜色与 .dt-meta 一致（不再额外降透明度——那会把对比度压到 4.5 以下） */
+.dt-hint {
   color: var(--muted);
-  cursor: pointer;
-  transition: all var(--dur-fast) ease;
-}
-.set-default-btn:hover {
-  color: var(--accent-strong);
-  border-color: var(--accent-strong);
 }
 
 /* [ZC-03] 加载骨架：复用 .instance-card 几何（同 padding/间距），只把内容换成呼吸占位条；

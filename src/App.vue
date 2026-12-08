@@ -21,11 +21,11 @@ import { useUpdater } from './composables/useUpdater'
 // ── 平台逻辑 ──
 const {
   instances,
-  activeInstanceId,
   activeInstance,
   platformTypes,
   isSending,
   openConfigWindow,
+  selectTarget,
   publishNote: platformPublishNote,
 } = usePlatform()
 
@@ -34,8 +34,7 @@ const {
   editor,
   saveStatus,
   wordCount,
-  getMentionId,
-  setOnMentionChange,
+  setOnTargetChange,
   markSent,
   flushSave,
   // [C-01] 读取失败时常驻提示条的两个入口
@@ -84,35 +83,22 @@ function handleCheckUpdate() {
   manualCheck(flushSave)
 }
 
-// ── mention → 底栏 ──
-// 单向：正文 @ 是唯一入口，底栏只负责把这个结果报出来，不再反向写回
-setOnMentionChange((mentionId) => {
-  if (mentionId) {
-    activeInstanceId.value = mentionId
-    // 存后端 config.json，fire-and-forget 不阻塞 UI
-    invoke('set_default_target', { targetId: mentionId }).catch(e => {
-      console.error('保存默认目标失败:', e)
-    })
-  }
+// ── 选目标 → 底栏 ──
+// 单向：正文打 @ 是唯一入口，选完只更新目标状态并落盘，底栏负责把它报出来。
+// 2026-12-08 起目标不再落进正文，所以这里是「动作回调」而不是「文档变化回调」；
+// 落盘必须挂在这个动作上，否则关掉重开目标就丢了。
+// 写状态 + 落盘都收口在 usePlatform.selectTarget（它同时清掉「目标失效待重选」标记）。
+setOnTargetChange((instanceId) => {
+  selectTarget(instanceId)
 })
 
-// resolvedTarget: 单一解析入口，mention 优先于底栏默认目标
-const resolvedTarget = computed(() => {
-  const mentionId = getMentionId()
-  if (mentionId) return instances.value.find(i => i.id === mentionId) || null
-  return activeInstance.value || null
-})
+// resolvedTarget: 单一解析入口。目标唯一真相是 activeInstanceId（来自 config.json 或本次选择）
+const resolvedTarget = computed(() => activeInstance.value || null)
 
 async function publishNote() {
-  // [M-06] @ 里的目标已被删除时，绝不能静默回落到「底栏默认目标」——
-  // 那会把内容发到用户没指定的地方（通常是本地文件夹），且 toast 还报成功。
-  // 只在「列表已加载出内容」时判定：启动瞬间 instances 还是空的，
-  // 这时候文里的 @ 会被误判成「目标已删除」，用户一按发送就被拦。
-  const mentionId = getMentionId()
-  if (mentionId && instances.value.length > 0 && !instances.value.some(i => i.id === mentionId)) {
-    toastError('@ 的发送目标已不存在，请在正文里用 @ 重新选一次目标再发送')
-    return
-  }
+  // 原 [M-06] 安检已删除：它靠「正文 @ 里的目标还在不在」判断，而目标已不进正文。
+  // 保护改在「目标失效那一刻」完成（见 usePlatform 的 D-02 口径 + reloadInstances），
+  // 不在这里等用户按下发送才拦。
   const ok = await platformPublishNote(editor.value, resolvedTarget.value?.id ?? null)
   if (ok) markSent(editor.value)
 }

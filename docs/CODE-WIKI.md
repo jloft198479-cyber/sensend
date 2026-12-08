@@ -111,7 +111,7 @@ Sensend 使用 Tauri 2 的标准 IPC 通信模型：
 
 - **前端 → 后端**：通过 `@tauri-apps/api/core` 的 `invoke('command_name', { args })` 调用后端 `#[tauri::command]` 标注的函数。
 - **后端 → 前端**：通过 `app.emit('event_name', payload)` 推送事件，前端用 `getCurrentWindow().listen('event_name', cb)` 监听。
-- **窗口间通信**：配置窗口保存/删除实例、或设置默认目标后，后端 `emit("instances-updated", ())` 广播，主窗口监听后刷新实例列表与底栏当前目标。配置窗口被重新显示时后端 `emit_to("config", "config-window-shown")`，配置页据此重拉数据（窗口不销毁，否则显示的是隐藏期间的旧状态）。
+- **窗口间通信**：配置窗口保存/删除实例后，后端 `emit("instances-updated", ())` 广播，主窗口监听后刷新实例列表（并据此判断当前目标是否已被删）。**注意：该刷新不重读 `default_target`**——写目标的一方负责同步自己的状态（主窗 `selectTarget` 就地写 `activeInstanceId`）。配置窗口被重新显示时后端 `emit_to("config", "config-window-shown")`，配置页据此重拉数据（窗口不销毁，否则显示的是隐藏期间的旧状态）。
 
 ### 2.3 双窗口模型
 
@@ -266,16 +266,16 @@ sensend/
 **编排逻辑**：
 
 1. 调用 `usePlatform()` 获取平台实例列表与发送能力。
-2. 调用 `useSensendEditor(instances, platformTypes)` 初始化 TipTap 编辑器，并接收 mention 同步回调。
+2. 调用 `useSensendEditor(instances, platformTypes)` 初始化 TipTap 编辑器，并接收选目标回调（`setOnTargetChange`）。
 3. 调用 `useEditorFormat(editor)` 获取格式操作。
 4. 调用 `useHotkey(publishNote, () => editor.value, isSending)` 注册发送快捷键拦截。
 
-**mention → 底栏单向同步**（2026-12-08 起，核心设计）：
+**选目标 → 底栏单向同步**（2026-12-08 起，核心设计）：
 
-- 正文 `@` 是换目标的唯一入口。底栏只报状态，不是第二条通道——原先底栏也能选目标，等于同一个值开了两扇门（冗余），已删。
-- 编辑区 mention 变化 → `setOnMentionChange` 回调 → 同步 `activeInstanceId` 并写入后端 `config.json`（通过 `set_default_target`，v0.3.0 起）。
-- `resolvedTarget` 计算属性：mention 优先于底栏默认目标（上次发的位置），作为最终发送目标。
-- 文中没有 `@` 时，发送走 `resolvedTarget` 回退到的默认目标——这是「默认发上次位置」的正常路径，不是遗漏。
+- 正文打 `@` 是换目标的唯一入口，且**目标不落进正文**（详见 §7.2）。底栏只报状态，不是第二条通道——原先底栏也能选目标，等于同一个值开了两扇门（冗余），已删。
+- `suggestion.command` → `onTargetChange(id)` 回调 → 写 `activeInstanceId` + `invoke('set_default_target')` 落盘。落盘挂在这个**动作**上，不挂文档变化——否则关掉重开目标就丢。
+- `resolvedTarget` 计算属性：直接取 `activeInstance`（唯一真相是 `config.json` 的 `default_target`，或本次选择）。
+- 目标实例被删：启动路径与 `reloadInstances` 走同一口径——**置空 + 提示重选，绝不静默改发到别处**（详见 §7.4 D-02）。
 
 **模板结构**：`TitleBar` + `ToastLayer` + 编辑区（含 `BubbleMenu` + `EditorContent`）+ `FooterBar` + `HotkeyModal`。
 
@@ -284,7 +284,7 @@ sensend/
 平台实例的增删改查界面，逻辑全部委托给 `useConfig()`。
 
 **两种视图**：
-- 列表视图：展示已配置实例卡片（带平台色点、写入模式标签）。
+- 列表视图：展示已配置实例卡片（带平台色点、写入模式标签）+ 顶部「当前目标」卡（**只读**，只回答"现在发往哪儿"；2026-12-08 起不再提供「设为当前」按钮——改目标的唯一入口是正文打 `@`）。
 - 表单视图：新增/编辑表单，含名称、平台类型、写入方式（page/block，local 与 lark 隐藏）、动态字段（按平台类型渲染）、测试连接、保存按钮。
 
 字段渲染依据后端 `get_platform_types()` 返回的 `ConfigField` 元数据（`secret/hidden/browse/default_value/optional`）动态生成。
@@ -484,7 +484,7 @@ pub trait PlatformAdapter: Send + Sync {
 平台实例管理与发送。返回 `instances/activeInstanceId/platformTypes/isSending/selectTarget/openConfigWindow/publishNote/reloadInstances`。
 
 关键逻辑：
-- `publishNote(editorValue, overrideTargetId)`：返回 `Promise<boolean>`，发送成功返回 true。剔除 mention 节点 → `invoke('publish_note')` → 成功 Toast 带「查看 ↗」按钮 → 记忆目标到后端 `config.json`。App.vue 在成功时调用 `markSent(editor)` 显示已发送标记。
+- `publishNote(editorValue, overrideTargetId)`：返回 `Promise<boolean>`，发送成功返回 true。`stripMentions` 只作兜底（粘贴旧 HTML 才可能有节点）→ `invoke('publish_note')` → 成功 Toast 带「查看 ↗」按钮 → 记忆目标到后端 `config.json`。App.vue 在成功时调用 `markSent(editor)` 显示已发送标记。
 - `friendlyError(raw)`：仅做网络断开兜底判断，其余错误消息原样透传（v0.4.0 简化，后端错误消息已包含足够上下文）。
 - 监听 `instances-updated` 事件自动刷新。
 
@@ -536,7 +536,7 @@ TipTap onUpdate
    ├─► saveStatus = 'unsaved'
    ├─► autoSave() ── 防抖 800ms ──► doSave()
    ├─► updateWordCount()
-   └─► onMentionChange(mentionId)  // 通知 App.vue 同步底栏
+   └─► onTargetChange(instanceId)  // 通知 App.vue 写目标并落盘
                                     │
                                     ▼
                          doSave: invoke('save_note', { content: JSON.stringify(getJSON()) })
@@ -545,27 +545,32 @@ TipTap onUpdate
                           后端写 app_data_dir/note.json
 ```
 
-### 7.2 `@mention` 机制
+### 7.2 `@` 目标选择机制
 
-**唯一性约束**：文档中同时只允许一个 mention 节点。
+**2026-12-08 起：目标不再落进正文。** `@` 只是一次输入手势——它唤起列表、选完就消失，正文里不留任何节点。目标存在 `config.json`（`default_target`），底栏负责显示。决策与方案见 [SEND-TARGET-REDESIGN.md](SEND-TARGET-REDESIGN.md)。
 
 **输入触发**：键入 `@` → TipTap suggestion `onStart` → tippy 弹出 `MentionList`（自动判断上下空间翻转）→ 键盘/鼠标选择 → `suggestion.command`：
 
-1. 收集所有 mention 节点 range。
-2. 倒序删除旧 mention，并修正 `range.from/to` 偏移。
-3. 删除 `@触发字符 + 查询文本`。
-4. 插入新 mention 节点，光标移到其后。
+1. 清掉正文里可能残留的 `mention` 节点（只会来自「粘贴旧版本复制出的 HTML」）。
+2. 删除 `@触发字符 + 查询文本`，并修正 `range.from/to` 偏移。
+3. 该事务打 `addToHistory: false`——不进撤销栈，否则 Ctrl+Z 会在正文吐出一个孤零零的 `@`。
+4. 调 `onTargetChange(id)` 交给 App.vue：写 `activeInstanceId` + `invoke('set_default_target')` 落盘。
 
-**底栏状态显示**：底栏只读 `resolvedTarget` 报「发送至 X」，无按钮态、无下拉、无键盘展开（去掉这三样是因为它们都是"这里能点"的暗示）。要换目标，在正文任意位置打 `@`，列表照常弹出——`suggestion.command` 会清掉旧 mention 并在光标处插入新的。
+**旧笔记迁移**：`loadNote` 在 `setContent` **之前**用 `stripLegacyMentions(tree)` 洗掉历史 `mention` 节点，纯数据处理、不碰编辑器（零事务、零撤销记录、不误触发保存）。函数防御性优先：结构异常一律原样返回，宁留旧 `@` 也不让笔记打不开。清洗结果随下次自然编辑落盘，幂等。
+
+**底栏状态显示**：底栏只读 `resolvedTarget`（= `activeInstance`）显示 `@目标名` 药丸，无按钮态、无下拉、无键盘展开——这三样都是"这里能点"的暗示。要换目标，在正文任意位置打 `@`。
+
+**不再有的东西**：mention 唯一性约束（正文里没有节点，不存在重复）、`getMentionId()`、`lastMentionId`、`onUpdate` 里的全量遍历快路径。
 
 ### 7.3 发送流程
 
 ```
 publishNote(editor, resolvedTargetId)
         │
-        ├─ 1. 提取纯文本，空内容则报错
+        ├─ 1. 提取纯文本，空内容则报错（不再剔 `@词`：目标已不进正文，
+        │     旧写法会把手打的「@张三」误判成空内容）
         ├─ 2. 检查 navigator.onLine
-        ├─ 3. stripMentions(jsonTree)  // 剔除 mention 节点
+        ├─ 3. stripMentions(jsonTree)  // 仅兜底：粘贴旧 HTML 才会带出节点
         │
         ▼
    invoke('publish_note', { instanceId, content: jsonTree })

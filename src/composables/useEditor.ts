@@ -1,13 +1,14 @@
-// ═══ 优化方案 3：onUpdate 回调瘦身 ═══
+// ═══ onUpdate 瘦身 + 发送目标不进正文 ═══
 // 改动说明（相对原版，用 [OPT] 标记所有改动点）：
-// 1. [OPT] 新增 lastMentionId 缓存，onUpdate 中只在 mentionId 实际变化时才触发回调
-//    —— 普通打字不改变 mention，避免了每次按键的 doc.descendants 遍历 + Vue 响应式更新
-// 2. [OPT] 字数统计从 onUpdate 同步调用改为独立防抖（300ms）
+// 1. [OPT] 字数统计从 onUpdate 同步调用改为独立防抖（300ms）
 //    —— 打字过程中不需要实时字数，300ms 延迟无感但减少了每次按键的正则开销
-// 3. [OPT] doSave 增加内容差异检测（lastSavedContent），内容未变则跳过写入
+// 2. [OPT] doSave 增加内容差异检测（lastSavedContent），内容未变则跳过写入
 //    —— 用户编辑后撤销回原样时，不再做无意义的磁盘 I/O
+// 3. 2026-12-08：发送目标不再落进正文（原 mention 节点 + onUpdate 里的全量遍历一起删除）。
+//    打 @ 仍然弹列表，但选完只清掉触发字符、把目标交给 App.vue 落盘，正文不留任何东西。
+//    详见 docs/SEND-TARGET-REDESIGN.md
 //
-// 所有其他逻辑（mention 插入/删除、自动保存防抖、退出前保存）完全不变
+// 所有其他逻辑（自动保存防抖、退出前保存、读取闸门）完全不变
 
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useEditor as useTiptapEditor } from '@tiptap/vue-3'
@@ -24,7 +25,6 @@ import { Markdown } from '@tiptap/markdown'
 import { VueRenderer } from '@tiptap/vue-3'
 import tippy from 'tippy.js'
 import { invoke } from '@tauri-apps/api/core'
-import { TextSelection } from '@tiptap/pm/state'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Ref } from 'vue'
 import type { PlatformInstance, PlatformTypeInfo } from '../types/platform'
@@ -34,6 +34,52 @@ import { SentMarkExtension, markSent } from './useSentMark'
 
 // [ZC-06] 零实例引导的会话级去重：一个会话只提示一次，不让每次按 @ 都弹 toast
 let zeroInstanceTipShown = false
+
+/**
+ * 洗掉旧笔记里的 `mention` 节点（2026-12-08 起发送目标不再落进正文）。
+ *
+ * 纯数据处理，不碰编辑器：在 `setContent` **之前**调用，文档从头就是干净的——
+ * 零事务、零撤销记录、不会误触发保存。清理后的结果随下次自然编辑落盘，幂等。
+ *
+ * 只删「原本只装着 @目标、剥完变空」的块；本来就空的段落原样保留（用户可能故意留空行）。
+ * 否则旧笔记「首段只有 @目标」会在开头多出一个空行，还会被写进 note.json。
+ *
+ * 防御性优先：数据来自文件，结构不受我们控制（旧版本格式、被别的工具写过、手工改坏）。
+ * 任何异常都原样返回——宁可留着那个旧 `@`，也绝不能让整篇笔记打不开。
+ *
+ * 返回 null 表示「这个节点该整个删掉」。根节点（doc）即使被清空也必须保留，
+ * 由调用方兜成空文档。
+ */
+function stripLegacyMentions(node: any): any {
+  try {
+    if (!node || typeof node !== 'object') return node
+    if (node.type === 'mention') return null
+    if (Array.isArray(node)) {
+      const out: any[] = []
+      let removed = false
+      for (const child of node) {
+        const cleaned = stripLegacyMentions(child)
+        if (cleaned === null) removed = true
+        else out.push(cleaned)
+      }
+      return removed && out.length === 0 ? null : out
+    }
+    if (Array.isArray(node.content)) {
+      const content: any[] = []
+      let removed = false
+      for (const child of node.content) {
+        const cleaned = stripLegacyMentions(child)
+        if (cleaned === null) removed = true
+        else content.push(cleaned)
+      }
+      if (removed && content.length === 0) return null
+      return { ...node, content }
+    }
+    return node
+  } catch {
+    return node
+  }
+}
 
 /**
  * 编辑器核心 composable
@@ -77,7 +123,6 @@ export function useSensendEditor(
   const wordCount = ref(0)
 
   // ── [OPT] 差异检测状态 ──
-  let lastMentionId: string | null = null          // mention 缓存
   let wordCountTimer: ReturnType<typeof setTimeout> | null = null  // 字数防抖
   let lastSavedContent: string | null = null       // 保存差异检测
 
@@ -92,26 +137,15 @@ export function useSensendEditor(
   // 也会让用户误以为已经恢复，实际编辑器仍锁着，只能重启。
   const noteLoadFailed = ref(false)
 
-  // ── @mention 工具函数 ──
+  // ── 发送目标：只有「选目标」这一个事件，没有可读的文档状态 ──
+  // （2026-12-08 起目标不再落进正文，所以这里没有 getMentionId 那类读取函数）
 
-  /** 获取编辑器中 mention 节点的 instance ID（唯一） */
-  function getMentionId(): string | null {
-    if (!editor.value) return null
-    let foundId: string | null = null
-    editor.value.state.doc.descendants((node: any) => {
-      if (node.type.name === 'mention' && node.attrs.id) {
-        foundId = node.attrs.id
-      }
-    })
-    return foundId
-  }
+  /** 选目标时的回调（由外部 App.vue 设置：写 activeInstanceId + set_default_target 落盘） */
+  let onTargetChange: ((instanceId: string) => void) | null = null
 
-  /** mention 变化时的回调（由外部 App.vue 设置） */
-  let onMentionChange: ((mentionId: string | null) => void) | null = null
-
-  /** 注册 mention 变化回调 */
-  function setOnMentionChange(cb: (mentionId: string | null) => void) {
-    onMentionChange = cb
+  /** 注册选目标回调 */
+  function setOnTargetChange(cb: (instanceId: string) => void) {
+    onTargetChange = cb
   }
 
   // ── [OPT] 字数统计（独立防抖 300ms）──
@@ -176,20 +210,22 @@ export function useSensendEditor(
             return false
           },
           char: '@',
-          // 插入新 mention 前先删旧的，保证唯一性
+          // 选目标 = 一次输入手势：删掉「@ + 查询文本」，目标本身不落进正文。
+          // 目标存在 config.json（App.vue 的 onTargetChange 回调负责落盘），
+          // 正文里不再有这个节点 —— 收件人不是信的内容。
           command: ({ editor: e, range, props: mentionProps }) => {
-            // 删除已有 mention
+            const { tr } = e.state
+
+            // 正文本不该再有 mention；这一步只清「粘贴旧内容」带进来的残留
             const ranges: Array<[number, number]> = []
             e.state.doc.descendants((node: any, pos: number) => {
               if (node.type.name === 'mention') ranges.push([pos, pos + node.nodeSize])
             })
-            const tr = e.state.tr
             for (let i = ranges.length - 1; i >= 0; i--) {
               tr.delete(ranges[i][0], ranges[i][1])
             }
 
-            // 删除 @触发字符 + 查询文本
-            // range 需要映射到删除 mention 后的新位置
+            // 删除 @触发字符 + 查询文本；range 需映射到删除 mention 后的新位置
             let adjustedFrom = range.from
             let adjustedTo = range.to
             for (const [delFrom, delTo] of ranges) {
@@ -201,18 +237,13 @@ export function useSensendEditor(
             }
             tr.delete(adjustedFrom, adjustedTo)
 
-            // 插入新 mention
-            const mentionNode = e.state.schema.nodes.mention.create({
-              id: mentionProps.id,
-              label: mentionProps.label,
-              mentionSuggestionChar: '@',
-            })
-            tr.insert(adjustedFrom, mentionNode)
-            // 光标移到 mention 后
-            const cursorPos = adjustedFrom + mentionNode.nodeSize
-            tr.setSelection(TextSelection.create(tr.doc, cursorPos))
-            tr.setMeta('mentionReplace', true)
+            // 不进撤销栈：删 @ 是选目标的副产品，不是用户的一次编辑。
+            // 记进去的话按 Ctrl+Z 会在正文吐出一个孤零零的 @。
+            tr.setMeta('addToHistory', false)
             e.view.dispatch(tr)
+
+            // 交给上位（App.vue）写目标 + 落盘
+            if (mentionProps.id) onTargetChange?.(mentionProps.id)
           },
           items: ({ query }: { query: string }) => {
             // [ZC-05] 先映射成 InstanceItem、再筛选：匹配实例名 / 类型中文显示名（"飞书""本地文件夹"）/
@@ -356,38 +387,16 @@ export function useSensendEditor(
         }
       },
     },
-    onUpdate: ({ editor: e, transaction: tr }) => {
+    onUpdate: ({ editor: e }) => {
       saveStatus.value = 'unsaved'
       autoSave()
 
       // [OPT] 字数统计：防抖 300ms，不再每次按键同步执行正则
       scheduleWordCount(e)
 
-      // [OPT] mention 快路径：三种情况才值得全量遍历，其余（普通打字）直接跳过
-      // 1. 本事务是 mention 替换（suggestion.command 打的标记）
-      // 2. 删过字符（退格/选中删除可能删掉 mention，from !== to）
-      // 3. 文中已有 mention（lastMentionId 非空时任何变化都可能影响它）
-      // 注：不能用 stepType !== 'replace' 判断——插入也是 ReplaceStep，恰好会漏掉唯一需检测的场景
-      // 已知成本（[m-28] 评审提过）：条件 3 成立期间，每个按键都会全量遍历一次文档（O(文档大小)）。
-      // 这是有意的「正确性优先」取舍——改成「把 mention 位置按 tr.mapping 映射后只查那一个点」
-      // 看起来更快，但 setContent / 整段替换时映射会给出失效位置，一旦误判成「mention 已删除」
-      // 就会把底栏目标静默切走，代价远大于这点遍历。要优化必须先有长文档卡顿的实测证据。
-      if (onMentionChange) {
-        const isMentionReplace = tr.getMeta('mentionReplace') === true
-        const deletedSomething = tr.steps.some(s => (s as any).from !== (s as any).to)
-        if (isMentionReplace || deletedSomething || lastMentionId !== null) {
-          let currentMentionId: string | null = null
-          e.state.doc.descendants((node: any) => {
-            if (node.type.name === 'mention' && node.attrs.id) {
-              currentMentionId = node.attrs.id
-            }
-          })
-          if (currentMentionId !== lastMentionId) {
-            lastMentionId = currentMentionId
-            onMentionChange(currentMentionId)
-          }
-        }
-      }
+      // 2026-12-08：原「mention 快路径」整段删除。
+      // 它存在的唯一理由是「在正文里找 @ 节点」，而目标已不落文档。
+      // 顺带把每次按键可能发生的 O(文档大小) 全量遍历一起去掉。
     },
   })
 
@@ -481,7 +490,9 @@ export function useSensendEditor(
       if (content && editor.value) {
         try {
           const parsed = JSON.parse(content)
-          editor.value.commands.setContent(parsed, { emitUpdate: false })
+          // 整篇只有 @目标时清洗会把根节点也判成「该删」，兜成空文档
+          const cleaned = stripLegacyMentions(parsed)
+          editor.value.commands.setContent(cleaned ?? { type: 'doc', content: [{ type: 'paragraph' }] }, { emitUpdate: false })
         } catch {
           editor.value.commands.setContent(content, { emitUpdate: false })
         }
@@ -489,7 +500,6 @@ export function useSensendEditor(
       // 只有读取成功到这里才初始化基线并解锁保存（空串=首次使用，基线为空，属正常）
       if (editor.value) {
         lastSavedContent = JSON.stringify(editor.value.getJSON())
-        lastMentionId = getMentionId()
         updateWordCount(editor.value)
         editor.value.setEditable(true, false)   // 读成功才恢复可编辑，且不 emit 伪 update
         // 闸门必须与"基线已初始化"同时成立：原来写在 if 外面，editor 尚未就绪时会
@@ -529,8 +539,7 @@ export function useSensendEditor(
     editor,
     saveStatus,
     wordCount,
-    getMentionId,
-    setOnMentionChange,
+    setOnTargetChange,
     markSent,
     // 读取失败的可见状态 + 重试入口（App.vue 常驻提示条使用）
     noteLoadFailed,

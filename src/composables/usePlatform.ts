@@ -28,19 +28,45 @@ export function usePlatform() {
   const platformTypes = ref<PlatformTypeInfo[]>([])
   const isSending = ref(false)
 
+  // 目标失效待重选：activeInstanceId 是 null 时区分不出「从没设过目标」和
+  // 「目标没了、正在等你重选」。没有这个标记，删目标后的「请重选」活不过下一次
+  // 列表刷新——配置窗口删一个目标会连发两次 instances-updated，第二次看到
+  // activeInstanceId 为 null 就静默回落本地文件夹，刚弹的提示自相矛盾。
+  const needsReselect = ref(false)
+
   const activeInstance = computed(() => {
     return instances.value.find(i => i.id === activeInstanceId.value) || null
   })
+
+  /** 选目标：唯一的写入口（@ 选中 / 发送成功都走这里），写状态 + 落盘 config.json */
+  function selectTarget(id: string) {
+    activeInstanceId.value = id
+    needsReselect.value = false
+    invoke('set_default_target', { targetId: id }).catch(e => {
+      console.error('保存默认目标失败:', e)
+    })
+  }
 
   async function reloadInstances() {
     try {
       instances.value = await invoke<PlatformInstance[]>('list_platform_instances')
       if (instances.value.length > 0) {
         const currentStillExists = instances.value.find(i => i.id === activeInstanceId.value)
-        if (!currentStillExists) {
+        if (currentStillExists) {
+          needsReselect.value = false
+        } else if (activeInstanceId.value) {
+          // 之前有目标、现在没了 → 绝不静默改发到别处（通常是本地文件夹），
+          // 否则「你以为发到 Notion，其实躺在本机」，且 toast 还报成功。
+          // 置空 + 提示重选，并立起标记：此后任何一次列表刷新都不许再偷偷回落本地。
+          activeInstanceId.value = null
+          needsReselect.value = true
+          useToast().warning('发送目标已被删除，请在正文打 @ 重选')
+        } else if (!needsReselect.value) {
+          // 从来没设过目标（新建实例后的首次初始化）→ 回落本地不违背上述原则
           const localInst = instances.value.find(i => i.platform_type === LOCAL_PLATFORM_TYPE)
           activeInstanceId.value = localInst?.id || null
         }
+        // else：待重选状态，保持 null，等用户打 @ 或去配置页选
       } else {
         activeInstanceId.value = null
       }
@@ -79,7 +105,9 @@ export function usePlatform() {
   async function publishNote(editorValue: any, overrideTargetId: string | null): Promise<boolean> {
     if (!editorValue) return false
 
-    const text = editorValue.getText({ blockSeparator: '\n' }).replace(/(?<!\S)@\S+/g, '').trim()
+    // 2026-12-08：原先把 `@xxx` 整词剔掉再判空，会误伤用户手打的「@张三」——
+    // 目标已不进正文，这里不再需要剔，直接按纯文本判空。
+    const text = editorValue.getText({ blockSeparator: '\n' }).trim()
     if (!text) {
       toastError('请先输入内容')
       return false
@@ -92,11 +120,21 @@ export function usePlatform() {
 
     const targetId = overrideTargetId || activeInstanceId.value
     if (!targetId) {
-      openConfigWindow()
+      // 无目标不能静默。两种成因的下一步不同，不能混着办：
+      //  · 一个实例都没有 → 只能去配置页添加，顺手把窗口打开
+      //  · 实例在、只是没选（目标被删待重选）→ 该引导打 @。此时若弹配置窗会抢焦点，
+      //    用户就没法打 @ 了 —— 等于提示他做一件自己刚挡住的事。
+      if (instances.value.length === 0) {
+        toastError('还没有配置发送目标，请先添加一个')
+        openConfigWindow()
+      } else {
+        toastError('还没有选择发送目标，请在正文打 @ 选一个')
+      }
       return false
     }
 
-    // 剔除 @mention 节点
+    // 兜底：正文已不再产生 mention，但粘贴旧版本复制出的 HTML 时仍可能带出节点。
+    // 留着这一层，避免后端的「mention → @标签」分支把目标名当正文发出去。
     function stripMentions(node: any): any {
       const result: any = { type: node.type }
       if (node.attrs) result.attrs = node.attrs
@@ -119,11 +157,8 @@ export function usePlatform() {
       const url = result.url
       toastSuccess('发送成功', url ? { label: '查看 ↗', onClick: () => openResultUrl(url) } : undefined)
 
-      // 记忆本次发送目标
-      activeInstanceId.value = targetId
-      invoke('set_default_target', { targetId }).catch(e => {
-        console.error('保存默认目标失败:', e)
-      })
+      // 记忆本次发送目标（同时清掉「待重选」标记）
+      selectTarget(targetId)
       return true
     } catch (e: any) {
       const raw = e?.message || String(e)
@@ -161,19 +196,26 @@ export function usePlatform() {
           try {
             savedId = await invoke<string | null>('get_default_target')
           } catch {
-            savedId = localStorage.getItem('sensend-default-target')
+            savedId = null
+          }
+          // v0.3.0 之前目标只写 localStorage；后端「没有这个键」是正常返回 null、不会抛错，
+          // 所以迁移兜底必须挂在「读到 null」上——只挂 catch 等于永远不生效，
+          // 那批老用户升级后会被静默换成本地文件夹。
+          if (savedId == null) {
+            try { savedId = localStorage.getItem('sensend-default-target') } catch { savedId = null }
           }
           const savedExists = savedId && list.find(i => i.id === savedId)
           if (savedExists) {
             activeInstanceId.value = savedId
-          } else if (savedId) {
-            // [D-02] 上次的默认目标已被删除：不再静默回落到本地文件夹（与 M-06 同一原则
-            // ——目标不存在绝不静默换目标），改报错 + 引导重选。activeInstanceId 置 null
-            // 后，点发送会走既有的"无目标 → 打开管理页"兜底，底栏显示"@选择页面"占位。
+            needsReselect.value = false
+          } else if (savedId != null) {
+            // [D-02] 记过目标但现在没了（含配置窗口清空默认目标写下的空串）：
+            // 绝不静默回落本地文件夹，置空 + 提示重选，并立起标记挡住后续刷新的偷偷回落。
             activeInstanceId.value = null
-            useToast().warning('上次默认发送目标已被删除，请点底栏重新选择')
+            needsReselect.value = true
+            useToast().warning('上次默认发送目标已不存在，请在正文打 @ 重选')
           } else {
-            // 从未设置过默认目标（新用户/旧数据）：回落本地文件夹属首次初始化，不违背上述原则
+            // 从未设置过默认目标（新用户）：回落本地文件夹属首次初始化，不违背上述原则
             const localInst = list.find(i => i.platform_type === LOCAL_PLATFORM_TYPE)
             activeInstanceId.value = localInst?.id || null
           }
@@ -200,5 +242,6 @@ export function usePlatform() {
     openConfigWindow,
     publishNote,
     reloadInstances,
+    selectTarget,
   }
 }
