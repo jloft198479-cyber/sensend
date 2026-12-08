@@ -28,7 +28,7 @@ import { TextSelection } from '@tiptap/pm/state'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Ref } from 'vue'
 import type { PlatformInstance, PlatformTypeInfo } from '../types/platform'
-import { getInstanceDisplayName, toInstanceItem } from '../types/platform'
+import { toInstanceItem } from '../types/platform'
 import MentionList from '../components/MentionList.vue'
 import { SentMarkExtension, markSent } from './useSentMark'
 
@@ -106,51 +106,6 @@ export function useSensendEditor(
     return foundId
   }
 
-  /** 删除编辑器中所有 mention 节点，返回是否实际删除了 */
-  function deleteAllMentions(): boolean {
-    if (!editor.value) return false
-    const { tr } = editor.value.state
-    const ranges: Array<[number, number]> = []
-    editor.value.state.doc.descendants((node: any, pos: number) => {
-      if (node.type.name === 'mention') ranges.push([pos, pos + node.nodeSize])
-    })
-    if (ranges.length === 0) return false
-    for (let i = ranges.length - 1; i >= 0; i--) {
-      tr.delete(ranges[i][0], ranges[i][1])
-    }
-    tr.setMeta('mentionReplace', true)
-    editor.value.view.dispatch(tr)
-    return true
-  }
-
-  /** 从底部栏选择时：清除旧 mention + 插入新 mention */
-  function setMention(instanceId: string) {
-    if (!editor.value) return
-    const inst = instances.value.find(i => i.id === instanceId)
-    if (!inst) return
-
-    deleteAllMentions()
-
-    // 在文档开头插入 @mention + 空格
-    // 打 mentionReplace 标记：onUpdate 快路径据此识别"这是 mention 变化"，必做全量检测
-    editor.value.chain()
-      .focus()
-      .command(({ tr }) => {
-        tr.setMeta('mentionReplace', true)
-        return true
-      })
-      .insertContentAt(0, {
-        type: 'mention',
-        attrs: {
-          id: inst.id,
-          label: getInstanceDisplayName(platformTypes.value, inst),
-          mentionSuggestionChar: '@',
-        },
-      })
-      .insertContentAt(1, ' ')
-      .run()
-  }
-
   /** mention 变化时的回调（由外部 App.vue 设置） */
   let onMentionChange: ((mentionId: string | null) => void) | null = null
 
@@ -216,7 +171,7 @@ export function useSensendEditor(
             }
             if (!zeroInstanceTipShown) {
               zeroInstanceTipShown = true
-              useToast().info('还没有配置发送目标，点底栏「管理」添加一个')
+              useToast().info('还没有配置发送目标，点底栏「去配置」添加一个')
             }
             return false
           },
@@ -409,7 +364,7 @@ export function useSensendEditor(
       scheduleWordCount(e)
 
       // [OPT] mention 快路径：三种情况才值得全量遍历，其余（普通打字）直接跳过
-      // 1. 本事务是 mention 替换（setMention / suggestion.command 打的标记）
+      // 1. 本事务是 mention 替换（suggestion.command 打的标记）
       // 2. 删过字符（退格/选中删除可能删掉 mention，from !== to）
       // 3. 文中已有 mention（lastMentionId 非空时任何变化都可能影响它）
       // 注：不能用 stepType !== 'replace' 判断——插入也是 ReplaceStep，恰好会漏掉唯一需检测的场景
@@ -575,7 +530,6 @@ export function useSensendEditor(
     saveStatus,
     wordCount,
     getMentionId,
-    setMention,
     setOnMentionChange,
     markSent,
     // 读取失败的可见状态 + 重试入口（App.vue 常驻提示条使用）

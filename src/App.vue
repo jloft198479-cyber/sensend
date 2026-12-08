@@ -25,7 +25,6 @@ const {
   activeInstance,
   platformTypes,
   isSending,
-  selectTarget,
   openConfigWindow,
   publishNote: platformPublishNote,
 } = usePlatform()
@@ -36,7 +35,6 @@ const {
   saveStatus,
   wordCount,
   getMentionId,
-  setMention,
   setOnMentionChange,
   markSent,
   flushSave,
@@ -86,9 +84,8 @@ function handleCheckUpdate() {
   manualCheck(flushSave)
 }
 
-// ── mention ↔ 底栏双向同步 ──
-
-// 编辑区 mention 变化 → 同步底栏 activeInstanceId
+// ── mention → 底栏 ──
+// 单向：正文 @ 是唯一入口，底栏只负责把这个结果报出来，不再反向写回
 setOnMentionChange((mentionId) => {
   if (mentionId) {
     activeInstanceId.value = mentionId
@@ -113,17 +110,11 @@ async function publishNote() {
   // 这时候文里的 @ 会被误判成「目标已删除」，用户一按发送就被拦。
   const mentionId = getMentionId()
   if (mentionId && instances.value.length > 0 && !instances.value.some(i => i.id === mentionId)) {
-    toastError('@ 的发送目标已不存在，请点底栏重新选择目标后再发送')
+    toastError('@ 的发送目标已不存在，请在正文里用 @ 重新选一次目标再发送')
     return
   }
   const ok = await platformPublishNote(editor.value, resolvedTarget.value?.id ?? null)
   if (ok) markSent(editor.value)
-}
-
-// 底栏选择 → 同步编辑区 mention
-function handleFooterSelect(id: string) {
-  selectTarget(id)
-  setMention(id)
 }
 
 const {
@@ -242,13 +233,11 @@ async function onSaveHotkeys() {
     <!-- ═══ 底栏（当前发送目标 + 字数统计）═══ -->
     <FooterBar
       :instances="instances"
-      :platform-types="platformTypes"
       :current-target="resolvedTarget"
       :word-count="wordCount"
       @open-config="openConfigWindow"
       @open-hotkey="openHotkeyModal"
       @open-data-dir="openDataDir"
-      @select-target="handleFooterSelect"
       @clear="handleClear"
       @check-update="handleCheckUpdate"
     />

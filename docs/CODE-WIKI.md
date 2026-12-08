@@ -186,11 +186,11 @@ sensend/
 │   │
 │   ├── components/             # Vue 组件
 │   │   ├── TitleBar.vue        # 自定义标题栏（主题/置顶/发送/隐藏）
-│   │   ├── FooterBar.vue       # 底栏（目标选择/菜单/字数）
+│   │   ├── FooterBar.vue       # 底栏（发送目标状态/菜单/字数）
 │   │   ├── HotkeyModal.vue     # 快捷键设置弹窗
 │   │   ├── MentionList.vue      # @提及下拉列表
 │   │   ├── SlashList.vue        # 斜杠命令弹层（/ 触发，InstanceMenu 同款键鼠单一高亮）
-│   │   ├── InstanceMenu.vue    # 目标选择列表（底栏弹窗/@ 列表共用格式真源）
+│   │   ├── InstanceMenu.vue    # 目标选择列表（正文 @ 列表的格式真源）
 │   │   ├── TargetIcon.vue      # 平台图标唯一渲染点（内联 SVG，禁字母/汉字混排）
 │   │   └── ToastLayer.vue     # Toast 提示浮层
 │   │
@@ -270,11 +270,12 @@ sensend/
 3. 调用 `useEditorFormat(editor)` 获取格式操作。
 4. 调用 `useHotkey(publishNote, () => editor.value, isSending)` 注册发送快捷键拦截。
 
-**mention ↔ 底栏双向同步**（核心设计）：
+**mention → 底栏单向同步**（2026-12-08 起，核心设计）：
 
+- 正文 `@` 是换目标的唯一入口。底栏只报状态，不是第二条通道——原先底栏也能选目标，等于同一个值开了两扇门（冗余），已删。
 - 编辑区 mention 变化 → `setOnMentionChange` 回调 → 同步 `activeInstanceId` 并写入后端 `config.json`（通过 `set_default_target`，v0.3.0 起）。
-- 底栏选择目标 → `handleFooterSelect` → 调用 `selectTarget` + `setMention`（清除旧 mention、在文档开头插入新 mention）。
-- `resolvedTarget` 计算属性：mention 优先于底栏默认目标，作为最终发送目标。
+- `resolvedTarget` 计算属性：mention 优先于底栏默认目标（上次发的位置），作为最终发送目标。
+- 文中没有 `@` 时，发送走 `resolvedTarget` 回退到的默认目标——这是「默认发上次位置」的正常路径，不是遗漏。
 
 **模板结构**：`TitleBar` + `ToastLayer` + 编辑区（含 `BubbleMenu` + `EditorContent`）+ `FooterBar` + `HotkeyModal`。
 
@@ -293,11 +294,11 @@ sensend/
 | 组件 | 文件 | 职责 |
 |------|------|------|
 | TitleBar | [src/components/TitleBar.vue](../src/components/TitleBar.vue) | 自定义标题栏；递归标记拖拽区域（`data-tauri-drag-region`）；主题菜单（数据来自 useTheme 注册表）、置顶、发送、隐藏按钮 |
-| FooterBar | [src/components/FooterBar.vue](../src/components/FooterBar.vue) | 底栏；目标选择器（picker）、设置菜单（配置/快捷键/数据目录）、清空笔记（两步确认 + 撤销）、字数统计 |
+| FooterBar | [src/components/FooterBar.vue](../src/components/FooterBar.vue) | 底栏；发送目标状态（只读文字，不是选择器）、设置菜单（配置/快捷键/数据目录）、清空笔记（两步确认 + 撤销）、字数统计 |
 | HotkeyModal | [src/components/HotkeyModal.vue](../src/components/HotkeyModal.vue) | 快捷键设置弹窗；焦点陷阱（Tab 循环）、焦点恢复 |
 | MentionList | [src/components/MentionList.vue](../src/components/MentionList.vue) | `@提及` 下拉项；键盘上下选择、自动滚动、hover 态 |
 | SlashList | [src/components/SlashList.vue](../src/components/SlashList.vue) | 斜杠命令（/）弹层；键鼠单一高亮（ZC-07 同配方）、限高滚动（与 @ 列表同一几何 token）、↑↓/Enter/Esc |
-| InstanceMenu | [src/components/InstanceMenu.vue](../src/components/InstanceMenu.vue) | 目标选择列表（底栏弹窗与 @ 列表共用的唯一行格式）；当前目标置顶 + 行首竖条 + 「当前」标签、搜索命中高亮、键鼠单一高亮（`mousemove` 同步 `selectedIndex`） |
+| InstanceMenu | [src/components/InstanceMenu.vue](../src/components/InstanceMenu.vue) | 目标选择列表（正文 `@` 列表的唯一行格式；底栏已不再使用）；当前目标置顶 + 行首竖条 + 「当前」标签、搜索命中高亮、键鼠单一高亮（`mousemove` 同步 `selectedIndex`） |
 | TargetIcon | [src/components/TargetIcon.vue](../src/components/TargetIcon.vue) | 平台图标唯一渲染点：四平台内联 SVG 线稿（同视觉重量），底色走 `--plat-*` token；未知平台才回退首字母 |
 | ToastLayer | [src/components/ToastLayer.vue](../src/components/ToastLayer.vue) | 全局 Toast 浮层（Teleport 到 body）；success/error/info 三类 |
 
@@ -468,7 +469,7 @@ pub trait PlatformAdapter: Send + Sync {
 
 #### `useSensendEditor(instances, platformTypes)` — [useEditor.ts](../src/composables/useEditor.ts)
 
-编辑器核心。返回 `editor/saveStatus/wordCount/getMentionId/setMention/setOnMentionChange/markSent`（`charCount` 于 2026-11-16 作为死代码删除，界面只显示字数）。
+编辑器核心。返回 `editor/saveStatus/wordCount/getMentionId/setOnMentionChange/markSent`（`charCount` 于 2026-11-16 作为死代码删除，界面只显示字数；`setMention` 随底栏改只读于 2026-12-08 删除）。
 
 关键内部逻辑：
 - **TipTap 初始化**：`StarterKit` + `Placeholder` + `Mention`（自定义 `renderHTML`、`suggestion` 配置）+ `TableKit`（表格扩展，v0.2.0 起）+ `SentMarkExtension`（发送成功标记，v0.4.0 新增）。
@@ -555,7 +556,7 @@ TipTap onUpdate
 3. 删除 `@触发字符 + 查询文本`。
 4. 插入新 mention 节点，光标移到其后。
 
-**底栏选择同步**：`handleFooterSelect(id)` → `setMention(id)`：删除所有 mention + 在文档开头插入新 mention + 空格。
+**底栏状态显示**：底栏只读 `resolvedTarget` 报「发送至 X」，无按钮态、无下拉、无键盘展开（去掉这三样是因为它们都是"这里能点"的暗示）。要换目标，在正文任意位置打 `@`，列表照常弹出——`suggestion.command` 会清掉旧 mention 并在光标处插入新的。
 
 ### 7.3 发送流程
 

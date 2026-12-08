@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { toInstanceItem } from '../types/platform'
-import type { InstanceItem, PlatformInstance, PlatformTypeInfo } from '../types/platform'
-import InstanceMenu from './InstanceMenu.vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+import type { PlatformInstance } from '../types/platform'
 import TargetIcon from './TargetIcon.vue'
 
-const props = defineProps<{
+defineProps<{
   instances: PlatformInstance[]
-  platformTypes: PlatformTypeInfo[]
   currentTarget: PlatformInstance | null
   wordCount: number
 }>()
@@ -16,37 +13,11 @@ const emit = defineEmits<{
   'open-config': []
   'open-hotkey': []
   'open-data-dir': []
-  'select-target': [instanceId: string]
   'clear': []
   'check-update': []
 }>()
 
 const showMenu = ref(false)
-const showPicker = ref(false)
-// [m-21] 目标列表的键盘导航在 InstanceMenu 内部实现（defineExpose），底栏只负责把按键递进去：
-// 列表是纯展示组件，不该自己监听 document；之前没桥接 → 键盘用户只能用鼠标点。
-const menuRef = ref<{ onKeyDown: (e: KeyboardEvent) => boolean } | null>(null)
-const pickerBtnRef = ref<HTMLButtonElement | null>(null)
-
-function onPickerKeydown(e: KeyboardEvent) {
-  if (!showPicker.value) {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      showPicker.value = true
-    }
-    return
-  }
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    showPicker.value = false
-    return
-  }
-  if (menuRef.value?.onKeyDown(e)) e.preventDefault()
-}
-
-// 统一条目格式：映射规则在 types/platform.ts；列表格式真源是共享组件 InstanceMenu
-//（与编辑器 @ 列表共用一份行格式与键盘行为）
-const instanceItems = computed(() => props.instances.map(i => toInstanceItem(i, props.platformTypes)))
 
 // ── 清空笔记（两步确认防误触，3 秒无操作还原）──
 const confirmingClear = ref(false)
@@ -63,26 +34,11 @@ function onClearClick() {
   }
 }
 
-function pickTarget(item: InstanceItem) {
-  emit('select-target', item.id)
-  showPicker.value = false
-  // 菜单被 v-if 摘掉后焦点会掉回 body：回车选中后必须把焦点还回触发按钮，
-  // 否则键盘用户下一步无处可去（Tab 从文档头重新开始）
-  nextTick(() => pickerBtnRef.value?.focus())
-}
-
 function toggleMenu() {
   showMenu.value = !showMenu.value
-  showPicker.value = false
 }
 
 function closeMenu() {
-  showMenu.value = false
-}
-
-function togglePicker(e: MouseEvent) {
-  e.stopPropagation()
-  showPicker.value = !showPicker.value
   showMenu.value = false
 }
 
@@ -118,9 +74,6 @@ function onDocClick(e: MouseEvent) {
   if (showMenu.value && !(e.target as HTMLElement).closest('.settings-group')) {
     closeMenu()
   }
-  if (showPicker.value && !(e.target as HTMLElement).closest('.target-picker-wrap')) {
-    showPicker.value = false
-  }
 }
 </script>
 
@@ -138,35 +91,15 @@ function onDocClick(e: MouseEvent) {
         <span>去配置</span>
       </button>
 
-      <!-- 有平台：可点击选择目标 -->
-      <div v-else class="target-picker-wrap" @keydown="onPickerKeydown">
-        <button class="target-picker-btn" ref="pickerBtnRef" @click="togglePicker" title="选择发送目标" aria-label="选择发送目标"
-          aria-haspopup="true" :aria-expanded="showPicker">
-          <span v-if="currentTarget" class="target-mention platform-mention">
-            <!-- [ZC-13] 底栏改 @名字（类型在列表里看徽标；getInstanceDisplayName 的连字符串是
-                 存进笔记正文的 label，给人看的呈现与此解耦——不可改它返回值） -->
-            <TargetIcon :platform-type="currentTarget.platform_type" size="sm" />
-            <span class="tm-text">@{{ currentTarget.name }}</span>
-          </span>
-          <span v-else class="target-mention platform-mention placeholder">
-            <span class="tm-text">@选择页面</span>
-          </span>
-          <svg class="picker-chevron" :class="{ open: showPicker }" width="12" height="12"
-            viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
-        </button>
-
-        <!-- 平台选择列表（格式真源：InstanceMenu，与编辑器 @ 列表共用） -->
-        <div v-if="showPicker" class="picker-anchor">
-          <InstanceMenu
-            ref="menuRef"
-            :items="instanceItems"
-            :active-id="currentTarget?.id ?? null"
-            @select="pickTarget"
-          />
-        </div>
+      <!-- 有平台：只报状态。视觉沿用原药丸（与正文 @ 同一语言），只是不再可操作 -->
+      <div v-else class="target-status" :title="currentTarget?.name ?? ''">
+        <span v-if="currentTarget" class="target-mention platform-mention">
+          <TargetIcon :platform-type="currentTarget.platform_type" size="sm" />
+          <span class="tm-text">@{{ currentTarget.name }}</span>
+        </span>
+        <span v-else class="target-mention platform-mention placeholder">
+          <span class="tm-text">@选择页面</span>
+        </span>
       </div>
     </div>
     <div class="footer-right">
@@ -283,35 +216,26 @@ function onDocClick(e: MouseEvent) {
   font-size: var(--text-xs);
 }
 
-/* ═══ 平台选择器 ═══ */
-.target-picker-wrap {
-  position: relative;
-}
-.target-picker-btn {
+/* ═══ 发送目标状态（只读）═══ */
+/* 药丸造型原样沿用全局 .platform-mention——那是正文 @ 的同一视觉语言，不另造一套。
+   只摘掉"这里能点"的三处暗示：下拉箭头、手型光标、hover 高亮。
+   换目标去正文打 @。 */
+.target-status {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-8);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  cursor: pointer;
-  transition: all var(--dur-fast);
-  font-family: var(--font-editor);
+  min-width: 0;
 }
-.target-picker-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-color);
+/* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
+.target-status .platform-mention {
+  pointer-events: none;
 }
-/* 药丸基础样式复用全局 .platform-mention（App.vue 定义，与编辑器内 mention 同一格式真源）；
-   此处只保留底栏特有差异 */
+/* 药丸特有差异（原版保留）：内容字体 + 收窄截断 */
 .target-mention {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
   font-family: var(--font-editor);
   font-size: var(--text-xs);
-  cursor: pointer;
   max-width: 160px;
   overflow: hidden;
 }
@@ -324,22 +248,6 @@ function onDocClick(e: MouseEvent) {
   color: var(--muted);
   background: var(--bg-hover);
   border-color: var(--border-color);
-}
-.picker-chevron {
-  color: var(--muted);
-  transition: transform var(--dur-fast);
-  flex-shrink: 0;
-}
-.picker-chevron.open {
-  transform: rotate(180deg);
-}
-
-/* 目标弹窗锚点：定位归底栏，列表格式来自 InstanceMenu */
-.picker-anchor {
-  position: absolute;
-  bottom: calc(100% + var(--space-4));
-  left: 0;
-  z-index: var(--z-dropdown);
 }
 
 /* 字数统计 */

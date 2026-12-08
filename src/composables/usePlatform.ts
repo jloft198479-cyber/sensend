@@ -32,15 +32,6 @@ export function usePlatform() {
     return instances.value.find(i => i.id === activeInstanceId.value) || null
   })
 
-  /// 从底部栏选择平台 → 更新默认目标（存后端 config.json，比 localStorage 可靠）
-  function selectTarget(instanceId: string) {
-    activeInstanceId.value = instanceId
-    // fire-and-forget：保持同步签名，不阻塞调用方
-    invoke('set_default_target', { targetId: instanceId }).catch(e => {
-      console.error('保存默认目标失败:', e)
-    })
-  }
-
   async function reloadInstances() {
     try {
       instances.value = await invoke<PlatformInstance[]>('list_platform_instances')
@@ -206,7 +197,6 @@ export function usePlatform() {
     platformTypes,
     isSending,
     activeInstance,
-    selectTarget,
     openConfigWindow,
     publishNote,
     reloadInstances,
