@@ -1,7 +1,7 @@
 # AUTO-UPDATE-DESIGN.md — 应用内自动更新设计（真源）
 
 > 创建：2026-11-16 · 参考：solo（F:\fzz-Project\03-solo，生产验证同款方案）
-> 相关文档：[BUILD-GUIDE.md](file:///F:/fzz-Project/2-sensend/sensend/docs/BUILD-GUIDE.md)（构建发版）、9-CNB 发版文档（CNB 渠道）
+> 相关文档：[BUILD-GUIDE.md](../docs/BUILD-GUIDE.md)（构建发版）、9-CNB 发版文档（CNB 渠道）
 
 ## 1. 架构总览
 

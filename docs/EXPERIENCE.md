@@ -2,7 +2,7 @@
 
 > 作者：简乐
 > 最近更新：2026-08-19（文档同步：格式 P1 三连修状态归档、飞书格式规范并入 FEISHU-GUIDE、已知未修复问题并入 TODO、索引去死链）
-> 项目：Sensend v0.4.0
+> 项目：Sensend（v0.4.0 基线，非现状）
 > 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
 
 ---

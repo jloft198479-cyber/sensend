@@ -1,7 +1,7 @@
 # Sensend Code Wiki
 
 > 超轻量级桌面悬浮记事本 — 代码百科文档
-> 版本：v0.4.0 ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
+> 版本：v0.5.5（随主线） ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
 > 最近更新：2026-11-16（第 4 批：命令数 23、五主题（含墨白）、焦点环双 token、样式门禁、保存锁、进程名白名单）
 
 ---
@@ -120,7 +120,7 @@ Sensend 使用 Tauri 2 的标准 IPC 通信模型：
 - **主窗口（`main`）**：无边框、置顶、跳过任务栏、`visibleOnAllWorkspaces`，承载编辑器。关闭按钮被拦截为隐藏。
 - **配置窗口（`config`）**：有边框、置顶、`420×580`，承载平台管理界面。由主窗口触发 `open_config_window` 命令创建；**关闭请求同样被拦截为 `hide()`，窗口不销毁**（2026-11-17 整改：二次打开由冷启动变为瞬开），重新显示时后端 `emit_to("config", "config-window-shown")` 通知前端重拉数据。新建时为 `visible(false)` + builder 阶段 `background_color` 上底色，前端挂载完成后自行 `show()`，另有 500ms 后端兜底强制显示。
 
-入口判定见 [src/main.ts](file:///f:/fzz-Project/2-sensend/sensend/src/main.ts)：
+入口判定见 [src/main.ts](../src/main.ts)：
 
 ```typescript
 // 先用 localStorage 缓存同步上色（无 IPC、挂载前生效），后端真值由 initTheme() 异步校正
@@ -292,14 +292,14 @@ sensend/
 
 | 组件 | 文件 | 职责 |
 |------|------|------|
-| TitleBar | [src/components/TitleBar.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/TitleBar.vue) | 自定义标题栏；递归标记拖拽区域（`data-tauri-drag-region`）；主题菜单（数据来自 useTheme 注册表）、置顶、发送、隐藏按钮 |
-| FooterBar | [src/components/FooterBar.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/FooterBar.vue) | 底栏；目标选择器（picker）、设置菜单（配置/快捷键/数据目录）、清空笔记（两步确认 + 撤销）、字数统计 |
-| HotkeyModal | [src/components/HotkeyModal.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/HotkeyModal.vue) | 快捷键设置弹窗；焦点陷阱（Tab 循环）、焦点恢复 |
-| MentionList | [src/components/MentionList.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/MentionList.vue) | `@提及` 下拉项；键盘上下选择、自动滚动、hover 态 |
-| SlashList | [src/components/SlashList.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/SlashList.vue) | 斜杠命令（/）弹层；键鼠单一高亮（ZC-07 同配方）、限高滚动（与 @ 列表同一几何 token）、↑↓/Enter/Esc |
-| InstanceMenu | [src/components/InstanceMenu.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/InstanceMenu.vue) | 目标选择列表（底栏弹窗与 @ 列表共用的唯一行格式）；当前目标置顶 + 行首竖条 + 「当前」标签、搜索命中高亮、键鼠单一高亮（`mousemove` 同步 `selectedIndex`） |
-| TargetIcon | [src/components/TargetIcon.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/TargetIcon.vue) | 平台图标唯一渲染点：四平台内联 SVG 线稿（同视觉重量），底色走 `--plat-*` token；未知平台才回退首字母 |
-| ToastLayer | [src/components/ToastLayer.vue](file:///f:/fzz-Project/2-sensend/sensend/src/components/ToastLayer.vue) | 全局 Toast 浮层（Teleport 到 body）；success/error/info 三类 |
+| TitleBar | [src/components/TitleBar.vue](../src/components/TitleBar.vue) | 自定义标题栏；递归标记拖拽区域（`data-tauri-drag-region`）；主题菜单（数据来自 useTheme 注册表）、置顶、发送、隐藏按钮 |
+| FooterBar | [src/components/FooterBar.vue](../src/components/FooterBar.vue) | 底栏；目标选择器（picker）、设置菜单（配置/快捷键/数据目录）、清空笔记（两步确认 + 撤销）、字数统计 |
+| HotkeyModal | [src/components/HotkeyModal.vue](../src/components/HotkeyModal.vue) | 快捷键设置弹窗；焦点陷阱（Tab 循环）、焦点恢复 |
+| MentionList | [src/components/MentionList.vue](../src/components/MentionList.vue) | `@提及` 下拉项；键盘上下选择、自动滚动、hover 态 |
+| SlashList | [src/components/SlashList.vue](../src/components/SlashList.vue) | 斜杠命令（/）弹层；键鼠单一高亮（ZC-07 同配方）、限高滚动（与 @ 列表同一几何 token）、↑↓/Enter/Esc |
+| InstanceMenu | [src/components/InstanceMenu.vue](../src/components/InstanceMenu.vue) | 目标选择列表（底栏弹窗与 @ 列表共用的唯一行格式）；当前目标置顶 + 行首竖条 + 「当前」标签、搜索命中高亮、键鼠单一高亮（`mousemove` 同步 `selectedIndex`） |
+| TargetIcon | [src/components/TargetIcon.vue](../src/components/TargetIcon.vue) | 平台图标唯一渲染点：四平台内联 SVG 线稿（同视觉重量），底色走 `--plat-*` token；未知平台才回退首字母 |
+| ToastLayer | [src/components/ToastLayer.vue](../src/components/ToastLayer.vue) | 全局 Toast 浮层（Teleport 到 body）；success/error/info 三类 |
 
 ### 4.5 Composables 层
 
@@ -434,10 +434,10 @@ IR → Markdown 文本转换，供 `local.rs` 等适配器复用（TipTap 解析
 
 | 适配器 | 文件 | 关键能力 |
 |--------|------|---------|
-| `LocalAdapter` | [local.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/local.rs) | 写入 `标题_时间戳.md`（UTF-8 BOM）；`test_connection` 通过写测试文件验证权限 |
-| `NotionAdapter` | [notion.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/notion.rs) | `resolve_target` 三步试探法判断 Database/Page；`extract_schema_from_properties` 提取 title/date 列；IR→Notion blocks；分块追加（每批 100）|
-| `FlowUsAdapter` | [flowus.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/flowus.rs) | `resolve_target` 检测 child_database；IR→FlowUs blocks（带完整 annotations）；创建页面后追加内容 |
-| `LarkAdapter` | [lark.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/lark.rs) | App ID+Secret 换 `tenant_access_token`；wiki URL 解析 `node_token`→`document_id`；IR→飞书 blocks（block_type 常量）；仅追加模式 |
+| `LocalAdapter` | [local.rs](../src-tauri/src/adapters/local.rs) | 写入 `标题_时间戳.md`（UTF-8 BOM）；`test_connection` 通过写测试文件验证权限 |
+| `NotionAdapter` | [notion.rs](../src-tauri/src/adapters/notion.rs) | `resolve_target` 三步试探法判断 Database/Page；`extract_schema_from_properties` 提取 title/date 列；IR→Notion blocks；分块追加（每批 100）|
+| `FlowUsAdapter` | [flowus.rs](../src-tauri/src/adapters/flowus.rs) | `resolve_target` 检测 child_database；IR→FlowUs blocks（带完整 annotations）；创建页面后追加内容 |
+| `LarkAdapter` | [lark.rs](../src-tauri/src/adapters/lark.rs) | App ID+Secret 换 `tenant_access_token`；wiki URL 解析 `node_token`→`document_id`；IR→飞书 blocks（block_type 常量）；仅追加模式 |
 
 ---
 
@@ -445,7 +445,7 @@ IR → Markdown 文本转换，供 `local.rs` 等适配器复用（TipTap 解析
 
 ### 6.1 `PlatformAdapter` trait
 
-[adapters/mod.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/mod.rs#L116-L130) 定义统一接口：
+[adapters/mod.rs](../src-tauri/src/adapters/mod.rs#L116-L130) 定义统一接口：
 
 ```rust
 #[async_trait]
@@ -466,7 +466,7 @@ pub trait PlatformAdapter: Send + Sync {
 
 ### 6.2 前端 Composables
 
-#### `useSensendEditor(instances, platformTypes)` — [useEditor.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/useEditor.ts)
+#### `useSensendEditor(instances, platformTypes)` — [useEditor.ts](../src/composables/useEditor.ts)
 
 编辑器核心。返回 `editor/saveStatus/wordCount/getMentionId/setMention/setOnMentionChange/markSent`（`charCount` 于 2026-11-16 作为死代码删除，界面只显示字数）。
 
@@ -478,7 +478,7 @@ pub trait PlatformAdapter: Send + Sync {
 - **退出前保存**：监听 `app-exit-request` 事件，仅在 `saveStatus === 'unsaved'` 时执行 `doSave`（v0.4.0 优化，避免重复写入）。
 - **字数统计**：中文按字符计、英文按单词计。
 
-#### `usePlatform()` — [usePlatform.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/usePlatform.ts)
+#### `usePlatform()` — [usePlatform.ts](../src/composables/usePlatform.ts)
 
 平台实例管理与发送。返回 `instances/activeInstanceId/platformTypes/isSending/selectTarget/openConfigWindow/publishNote/reloadInstances`。
 
@@ -487,23 +487,23 @@ pub trait PlatformAdapter: Send + Sync {
 - `friendlyError(raw)`：仅做网络断开兜底判断，其余错误消息原样透传（v0.4.0 简化，后端错误消息已包含足够上下文）。
 - 监听 `instances-updated` 事件自动刷新。
 
-#### `useConfig()` — [useConfig.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/useConfig.ts)
+#### `useConfig()` — [useConfig.ts](../src/composables/useConfig.ts)
 
 配置窗口状态机。返回表单状态、`canSave` 计算属性、`loadData/openAddModal/openEditModal/browseFolder/testConnection/saveInstance/deleteInstance`。
 
 `canSave`：名称非空且所有非可选非隐藏字段已填。
 
-#### `useEditorFormat(editor)` — [useEditorFormat.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/useEditorFormat.ts)
+#### `useEditorFormat(editor)` — [useEditorFormat.ts](../src/composables/useEditorFormat.ts)
 
 纯函数集合，封装 TipTap chain 操作（toggleBold/toggleH1/toggleBulletList…）与 `isActive` 判定。
 
-#### `useHotkey(publishNote, editorRef, isSending)` — [useHotkey.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/useHotkey.ts)
+#### `useHotkey(publishNote, editorRef, isSending)` — [useHotkey.ts](../src/composables/useHotkey.ts)
 
 - `handleSendHotkey`：document 级 keydown 监听，匹配发送快捷键时调用 `publishNote`（仅编辑器聚焦且非发送中）。
 - `onKeyDownForHotkey`：弹窗内快捷键录制，组装 `Control+Alt+Shift+Key` 格式串。
 - `saveHotkeys`：调用后端 `save_hotkeys`。
 
-#### `useToast()` — [useToast.ts](file:///f:/fzz-Project/2-sensend/sensend/src/composables/useToast.ts)
+#### `useToast()` — [useToast.ts](../src/composables/useToast.ts)
 
 模块级单例 Toast 队列，提供 `success/error/info/remove`，自动定时移除。
 
@@ -511,14 +511,14 @@ pub trait PlatformAdapter: Send + Sync {
 
 | 函数 | 位置 | 说明 |
 |------|------|------|
-| `resolve_target_id` | [mod.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/mod.rs#L143) | 平台 ID 解析分发 |
-| `resolve_notion_id` | [mod.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/mod.rs#L160) | 从右向左扫描 32 位 hex，兼容 UUID 格式 |
-| `NotionAdapter::resolve_target` | [notion.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/notion.rs#L261) | 三步试探：直接查 Database → 查子块 child_database → 兜底 Page |
-| `NotionAdapter::extract_schema_from_properties` | [notion.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/notion.rs#L234) | 提取 title 列与 date 列名 |
-| `LarkAdapter::get_tenant_token` | [lark.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/lark.rs#L92) | App ID+Secret 换租户 token |
-| `LarkAdapter::resolve_document_id` | [lark.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/lark.rs#L220) | wiki URL → document_id（调用 `/wiki/v2/spaces/get_node`）|
-| `tiptap_to_markdown` | [markdown.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/markdown.rs#L9) | TipTap JSON → Markdown 文本 |
-| `extract_title` | [markdown.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/markdown.rs#L24) | 提取文档标题（前 18 字）|
+| `resolve_target_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L143) | 平台 ID 解析分发 |
+| `resolve_notion_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L160) | 从右向左扫描 32 位 hex，兼容 UUID 格式 |
+| `NotionAdapter::resolve_target` | [notion.rs](../src-tauri/src/adapters/notion.rs#L261) | 三步试探：直接查 Database → 查子块 child_database → 兜底 Page |
+| `NotionAdapter::extract_schema_from_properties` | [notion.rs](../src-tauri/src/adapters/notion.rs#L234) | 提取 title 列与 date 列名 |
+| `LarkAdapter::get_tenant_token` | [lark.rs](../src-tauri/src/adapters/lark.rs#L92) | App ID+Secret 换租户 token |
+| `LarkAdapter::resolve_document_id` | [lark.rs](../src-tauri/src/adapters/lark.rs#L220) | wiki URL → document_id（调用 `/wiki/v2/spaces/get_node`）|
+| `tiptap_to_markdown` | [markdown.rs](../src-tauri/src/adapters/markdown.rs#L9) | TipTap JSON → Markdown 文本 |
+| `extract_title` | [markdown.rs](../src-tauri/src/adapters/markdown.rs#L24) | 提取文档标题（前 18 字）|
 
 ---
 
@@ -801,9 +801,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -N
    - `impl YuqueAdapter` 实现内部 HTTP 请求、TipTap→平台 blocks 转换、目标解析等。
    - `#[async_trait] impl PlatformAdapter for YuqueAdapter`：实现 `publish`、`test_connection`，按需实现 `probe_type`、`append_blocks`。
 
-2. **注册模块**：在 [adapters/mod.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/adapters/mod.rs) 末尾 `pub mod yuque;`，并在 `get_platform_types()` 中添加 `PlatformTypeInfo`（定义 `key/name/color/fields`）。
+2. **注册模块**：在 [adapters/mod.rs](../src-tauri/src/adapters/mod.rs) 末尾 `pub mod yuque;`，并在 `get_platform_types()` 中添加 `PlatformTypeInfo`（定义 `key/name/color/fields`）。
 
-3. **工厂分发**：在 [commands/platform.rs](file:///f:/fzz-Project/2-sensend/sensend/src-tauri/src/commands/platform.rs#L25) 的 `get_adapter` 中添加 `"yuque" => Ok(Box::new(adapters::yuque::YuqueAdapter::new()))`。
+3. **工厂分发**：在 [commands/platform.rs](../src-tauri/src/commands/platform.rs#L25) 的 `get_adapter` 中添加 `"yuque" => Ok(Box::new(adapters::yuque::YuqueAdapter::new()))`。
 
 4. **ID 解析**（可选）：若平台 URL 需特殊解析，在 `resolve_target_id` 中增加分支。
 

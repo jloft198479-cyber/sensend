@@ -12,10 +12,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "check": "npm run check:tokens && npm run check:contrast",
+    "check": "npm run check:tokens && npm run check:contrast && npm run check:docs",
     "build": "npm run check && vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "tauri": "tauri"
   },
