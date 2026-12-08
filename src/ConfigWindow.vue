@@ -334,7 +334,7 @@ onMounted(() => {
   padding: 0 var(--space-14) 0 var(--space-16);
   height: var(--titlebar-h);
   background: var(--accent-light);
-  border-bottom: 1px solid var(--border-color);
+  /* 不画下边线：与主窗顶栏同一处理，底色色差完成分层 */
   flex-shrink: 0;
   cursor: default;
   user-select: none;

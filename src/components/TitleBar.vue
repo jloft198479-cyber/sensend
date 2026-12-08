@@ -143,7 +143,8 @@ onMounted(() => {
   cursor: default;
   user-select: none;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--border-color);
+  /* 不画下边线：顶栏底色（--accent-light）本身比正文深一档，色差已经完成分隔。
+     1px 实线会让"轻盈"这件事破功，层级不靠线立。 */
   background: var(--accent-light);
 }
 .title-left {
