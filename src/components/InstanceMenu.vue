@@ -205,9 +205,10 @@ defineExpose({ onKeyDown })
 /* ═══ 列表容器 ═══ */
 .inst-menu {
   /* [ZC-15] 定宽 320：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
-     分组标题也没地方放条数。320 = 设计稿给定值，与主窗 420 宽留出安全余量。 */
-  width: 320px;
-  max-width: 320px;
+     分组标题也没地方放条数。窗口比 320 还窄时（把主窗拖窄）跟着窗口收，不同时保留 min/max
+     —— 两者跟固定 width 打架，浏览器取哪个都不对 */
+  width: min(320px, calc(100vw - var(--space-24)));
+  max-width: 100%;
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border-color);
@@ -352,9 +353,13 @@ defineExpose({ onKeyDown })
   font-weight: 600;
 }
 
-/* 滚动条 */
+/* 滚动条：一条 3px 细线，无轨道、无圆角块（4px 实心拇指在列表里像一根柱子） */
+.inst-menu {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
 .inst-menu::-webkit-scrollbar {
-  width: 4px;
+  width: 3px;
 }
 .inst-menu::-webkit-scrollbar-track {
   background: transparent;

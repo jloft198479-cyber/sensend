@@ -301,11 +301,10 @@ export function useSensendEditor(
                 const padY = token('--menu-pad-y', 6) * 2
                 const maxRows = token('--mention-max-rows', 8)
                 const flipMin = token('--mention-flip-min', 80)
-                const footerH =
-                  document.querySelector('.footer-bar')?.getBoundingClientRect().height ||
-                  token('--footer-h', 46)
 
-                const bottomSpace = windowH - rect.bottom - footerH - edgeGap
+                // [窄窗] 不再预留底栏高度：420 宽的初始窗口里，减掉标题栏和 46 的底栏后
+                // 底部只剩几十像素，列表被压成一两条。弹层层级高于底栏，遮住它本就是常规做法
+                const bottomSpace = windowH - rect.bottom - edgeGap
                 const topSpace = rect.top - edgeGap
 
                 const isFlipped = bottomSpace < flipMin && topSpace > bottomSpace
@@ -326,6 +325,13 @@ export function useSensendEditor(
                   placement: isFlipped ? 'top-start' : 'bottom-start',
                   arrow: false,
                   offset: [0, 4],
+                  // [窄窗] 光标靠近右边缘时，320 宽的列表会伸出窗口被裁掉（窄窗里等于"啥也看不见"）。
+                  // 只在横向做位移（mainAxis 不参与，纵向高度由上面按行算好，别让 popper 再动一次）
+                  popperOptions: {
+                    modifiers: [
+                      { name: 'preventOverflow', options: { altAxis: true, mainAxis: false, padding: 8 } },
+                    ],
+                  },
                 })
               },
               onUpdate(props: any) {

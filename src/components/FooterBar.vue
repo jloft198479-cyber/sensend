@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import type { PlatformInstance } from '../types/platform'
-import TargetIcon from './TargetIcon.vue'
 
 defineProps<{
   instances: PlatformInstance[]
@@ -96,7 +95,6 @@ function onDocClick(e: MouseEvent) {
            用户就只剩"点它没反应"这一种体验，不知道换目标的入口在正文 @ -->
       <div v-else class="target-status" :title="currentTarget?.name ?? '在正文打 @ 选择发送目标'">
         <span v-if="currentTarget" class="target-mention platform-mention">
-          <TargetIcon :platform-type="currentTarget.platform_type" size="sm" />
           <span class="tm-text">@{{ currentTarget.name }}</span>
         </span>
         <span v-else class="target-mention platform-mention placeholder">
@@ -230,12 +228,16 @@ function onDocClick(e: MouseEvent) {
 /* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
 .target-status .platform-mention {
   pointer-events: none;
+  /* 药丸：全圆角 + 无描边，只留一层淡底。原来那圈 1px 边框 + 6px 圆角的方角块
+     在 46 高的底栏里显得硬，且平台信息本来就该由正文 @ / 管理页承担，这行只报"发给谁" */
+  border-radius: var(--radius-full);
+  border-color: transparent;
+  padding: var(--space-2) var(--space-10);
 }
 /* 药丸特有差异（原版保留）：内容字体 + 收窄截断 */
 .target-mention {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
   font-family: var(--font-editor);
   font-size: var(--text-xs);
   max-width: 160px;
