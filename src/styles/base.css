@@ -74,6 +74,13 @@ html, body, #app { width: 100%; height: 100%; overflow: hidden; }
   --select-bar-h: 20px;
   --menu-pad: 4px;
   --menu-pad-y: 8px;   /* 弹层内部上下留白（首/末行与边框之间） */
+  /* 分组标题一行的高度（.inst-group 的 8+6 垂直内边距 + 11px/1.4 行高 ≈ 29.4）。
+     限高换算要把它算进去，否则两条标题就是 60px 的"看不见的成本"，
+     明明放得下却提前出现滚动。只有一个平台时不画标题，那份高度也不扣。 */
+  --menu-group-h: 30px;
+  /* 组与组之间那条发丝线的成本：border-top 1px + margin-top 2px。第 2 组起每组多这一段，
+     限高同样要扣，否则差 3px 也会触发滚动。（1+2 两个值拆开写会变成两个 token，不划算） */
+  --menu-group-sep: 3px;
   --list-edge-gap: 12px;
   --mention-max-rows: 8;
   /* 弹层总高 = 整行数 × 行高 + 上下留白（默认 8×34+8×2 = 288；行高按实例列表的 34 算） */

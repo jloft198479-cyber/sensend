@@ -48,7 +48,7 @@
 | 分段控件轨道 / 选中 | `var(--gray-border)` / `var(--bg)` + `var(--accent-strong)` + `var(--shadow-e1)` | 轨道用最接近设计 #EDF2EF 的现成值 |
 | 主按钮 / 次按钮 | `var(--accent-fill)`+`var(--fg-on-accent)` / `var(--gray-hover)` | 已有 |
 | 新增目标按钮 28 | `var(--control-h-sm)` + `var(--control-border)` 描边 + `var(--accent-strong)` 文字 | 零新增 token |
-| 成功状态点 | `var(--success-text)` | 已有 |
+| 成功状态药丸 | `.status-pill.is-success`（`--success-bg` / `--success-text` / `--success-border`） | S4 后续统一 |
 | 底部动作条 56 | `height: 56px`（只此一处） | 门禁不扫 height；单点不值得立变量 |
 
 **只新增 1 个组件级变量**（`--cfg-row-h`，挂 `.config-app`，`:root` 不碰）。理由：36 高与 `--control-h-lg` 同值，重复即冗余；`--cfg-icon` 无消费者（图标几何在 TargetIcon 内部），直接不立。
@@ -65,7 +65,7 @@
 
 ### S2 列表行
 - 行高 44、`gap var(--space-6)`、去边框改 hover 底色（`var(--gray-hover)`），**类名 `.instance-card` 不改**（骨架 `.skeleton-card` 复用同一几何）。
-- 行内：`TargetIcon(variant="mono")` + 名称 + 次行「FlowUs · 子页面」；删右侧铅笔、删 `.type-badge` 用法（**全局类保留**，`InstanceMenu.vue` 还在用）、删 `.mode-tag`。
+- 行内：`TargetIcon(variant="mono")` + 名称 + 次行「FlowUs · 子页面」；删右侧铅笔、删 `.type-badge` 用法（**该类已于 [ZC-15] 全量删除**，全仓零消费）、删 `.mode-tag`。
 - 平台名不再逐行 `platformTypes.find`，也不新建 Map：`rows` computed 复用 `toInstanceItem()`（`types/platform.ts`，注释明写「唯一的映射规则」）。
 - 写入方式文案收口到 `MODE_LABELS`（`page`/`block` → `{ label, short }`），选项与次行同源；本轮删掉写死的「创建子页面 / 追加到页面 / 追加 / 子页面」四份字面量。
 - 当前目标卡 → 状态行：36 高、无边框、`--accent-light` 底，文案仍是「当前发往 + 名称 + 正文打 @ 换」，仍然**不可点**（P3 拍板：不提供第二扇门）；`dtTypeName` 随之删除。
@@ -80,7 +80,7 @@
 - 三个 `.grp` 分组：基础 / 连接凭证 / 发送方式（纯包装 div，不新增状态）。
 - 写入方式 `select` → 原生 `input[type=radio]` + `label` 分段外观（`v-model` 不变，零 JS）；原生圆点视觉隐藏后，**焦点环由 `:focus-visible + .seg-label` 承接**，否则键盘用户看不见焦点。
 - `.form-foot` 移到窗口级固定 56 高，`.edit-scroll` 承担滚动：`.edit-section` 与 `.edit-scroll` **都要 `min-height:0`**，否则 flex 子项按内容撑开、滚动失效、按钮被挤出窗口（窗口 420×580 且不可放大）。
-- 测试结果拆两处：成功 → 底栏状态点「已连接」；**失败 → 滚动区末尾原位置**（完整报错可读，另挂 `title` 全文）。两份各绑一份 `testResult`。
+- 测试结果拆两处：成功 → 底栏状态药丸「已连接」（`.status-pill.is-success`，与底栏目标同一个形状）；**失败 → 滚动区末尾原位置**（完整报错可读，另挂 `title` 全文）。两份各绑一份 `testResult`。
 - 平台类型 `select` 一字未动（仍带 `:disabled` 与 `@change`）。
 
 ### S5 清理与文档
@@ -98,7 +98,7 @@
 | `.mode-tag` | 只被 ConfigWindow 列表行使用，S2 换成次行文字 |
 | `.confirm-btn` / `.cancel-delete` / `.instance-actions` | 只被旧行尾确认结构使用，S3 整行替换后无引用 |
 | `dtTypeName` | 只为旧卡片的平台徽标服务，S2 后无消费者 |
-| `.type-badge` 的**用法** | S2 后本窗不用；**全局类定义保留**，`InstanceMenu.vue` 仍在用 |
+| `.type-badge` 的**用法** | S2 后本窗不用；定义也已随 [ZC-15] 删除，全仓零消费 |
 | `min-width:148px` | S1 返回钮改 28 图标钮 |
 | `savePulse` + `:class="btn-bounce"` + `@keyframes btn-bounce` | 僵尸三件套：只在**测试连接成功**时置位，`btn-bounce` 全仓无 animation 规则（孤立 keyframes），保存路径从不触发 |
 
@@ -114,8 +114,8 @@
 | R2 | `.form-foot` 固定后，滚动区没设 `min-height:0` → 按钮被挤出 420×580 窗口 | 外层 `overflow:hidden` + 两层 `min-height:0`，只让内层滚 |
 | R3 | `select → radio` 后原生圆点不可见，键盘焦点环跟着消失 | `:focus-visible + .seg-label` 补焦点环 |
 | R4 | 返回钮窄化成图标后，脏退出提示丢失 | `title`/`aria-label` 保留「返回列表」；确认态展开成文字，沿用原文案与 3 秒超时 |
-| R5 | 成功后只剩一个状态点，错误详情被吞 | 失败块留在滚动区末尾原位置，另挂 `title` 全文 |
-| R6 | `TargetIcon` 加变体影响 4 处调用 | 默认 `brand` 一像素不改（尺寸/描边改为组件内 `computed`，只此一处定义），只有本窗传 `variant="mono"` |
+| R5 | 成功后反馈太弱，错误详情被吞 | 失败块留在滚动区末尾原位置，另挂 `title` 全文 |
+| R6 | `TargetIcon` 加变体影响 4 处调用 | 默认 `brand` 一像素不改（尺寸/描边改为组件内 `computed`，只此一处定义），本窗与 `@` 弹层（`InstanceMenu.vue`）都传 `variant="mono"` |
 | R7 | 图标去色后平台识别变弱 | 次行文字写平台名；状态行靠图标形状 + 名称 |
 | R8 | 触发 `check-tokens`（间距 px / 字号 / 颜色字面量） | 全部走 token，不引入任何新颜色；`14px` 的「＋」用现成 SVG 而非文字字符 |
 | R9 | 文档闸拦（新文档未进索引） | `docs/README.md` 已加索引行，`check-docs` 通过 |
@@ -136,7 +136,7 @@
 - 编辑：顶栏显示「编辑「xxx」」；改一个字符后点返回 → 变「确认放弃？」→ 再点才退出；**关闭窗口不丢已填内容**
 - 新增：顶栏显示「新增目标」，保存后回到列表
 - 删除：点垃圾桶整行变红问句 → 取消可退出、确认才删；**其它行位置不动**
-- 测试：成功出绿点；故意填错 token → 红点 + 滚动区内有完整报错
+- 测试：成功出 success 色药丸；故意填错 token → 滚动区内有完整报错
 - 表单：三块分组、发送方式两段直选点得动、**底部动作条不随内容滚动**
 - 空态：删完所有目标后出现「添加第一个目标」
 - 骨架：冷启动管理窗不闪空白

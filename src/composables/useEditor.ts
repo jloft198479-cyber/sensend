@@ -300,6 +300,15 @@ export function useSensendEditor(
                 const flipMin = cssPx('--mention-flip-min', 80)
                 const popGap = cssPx('--space-4', 4)
                 const edgePad = cssPx('--space-8', 8)
+                const groupH = cssPx('--menu-group-h', 30)
+                const groupSep = cssPx('--menu-group-sep', 3)
+                // 分组标题也吃高度：按"平台数 × 标题行高 + 组间发丝线"预扣；单平台不画标题就不扣
+                const platformCount = new Set(
+                  ((props.items ?? []) as Array<{ platform_type?: string }>).map(i => i.platform_type),
+                ).size
+                const headerH = platformCount > 1
+                  ? platformCount * groupH + (platformCount - 1) * groupSep
+                  : 0
 
                 // [窄窗] 不再预留底栏高度：420 宽的初始窗口里，减掉标题栏和 46 的底栏后
                 // 底部只剩几十像素，列表被压成一两条。弹层层级高于底栏，遮住它本就是常规做法
@@ -309,9 +318,10 @@ export function useSensendEditor(
                 const isFlipped = bottomSpace < flipMin && topSpace > bottomSpace
                 const availablePx = isFlipped ? topSpace : bottomSpace
 
-                // 高度按整行取整 + 上下内边距：避免末行被切一半，同时上下都有留白
-                const rows = Math.max(1, Math.min(maxRows, Math.floor((availablePx - padY) / rowH)))
-                const finalH = rows * rowH + padY
+                // 高度按整行取整 + 上下内边距 + 分组标题：避免末行被切一半，同时上下都有留白
+                const rows = Math.max(1, Math.min(maxRows,
+                  Math.floor((availablePx - padY - headerH) / rowH)))
+                const finalH = rows * rowH + padY + headerH
                 document.documentElement.style.setProperty('--mention-list-max-h', `${finalH}px`)
 
                 popup = tippy('body', {

@@ -1,8 +1,8 @@
 # Sensend Code Wiki
 
 > 超轻量级桌面悬浮记事本 — 代码百科文档
-> 版本：v0.5.6（随主线） ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
-> 最近更新：2026-11-16（第 4 批：命令数 23、五主题（含墨白）、焦点环双 token、样式门禁、保存锁、进程名白名单）
+> 版本：v0.6.0（随主线） ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
+> 最近更新：2026-12-09（v0.6.0：管理窗界面重构、`@` 弹层分组、状态药丸 `.status-pill`、FlowUs v2 出站、几何值收进 token）
 
 ---
 
