@@ -710,7 +710,8 @@ mod tests {
         blockquote,
         long_title,
         underline_link,
-        combined
+        combined,
+        v2_probe
     );
 
     // ── 目标断言：缺陷修复不被快照更新悄悄退化 ──
@@ -949,9 +950,9 @@ mod tests {
     // ── 形状守卫：一处漏改就丢一类内容，靠遍历断言而不是逐个用例兜 ──
 
     /// 全部 fixture（覆盖每种块类型）
-    const ALL_FIXTURES: [&str; 12] = [
+    const ALL_FIXTURES: [&str; 13] = [
         "simple_paragraph", "headings", "nested_list", "table_with_inline", "table_header",
-        "hardbreak", "tasklist", "codeblock", "blockquote", "long_title", "underline_link",
+        "hardbreak", "tasklist", "codeblock", "blockquote", "long_title", "underline_link", "v2_probe",
         "combined",
     ];
 

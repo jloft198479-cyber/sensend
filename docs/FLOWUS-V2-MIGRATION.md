@@ -245,7 +245,16 @@ F6 的壳是扁平的，现有 `body["message"]` 取值**是对的**（网上流
 
 golden 处理：`fixtures/expected_current/flowus/` 下 11 个基准用 `SENSEND_UPDATE_GOLDEN=1` 重生成，逐个目视核对过——嵌套列表进 `children`、表格为 `table` + `table_row.children` + `has_column_header`、`code.language` 原样、`to_do.checked` 保留，无 `data` 键。
 
-**未做 / 待办**：第八节第 2 段真机验收（追加模式 → 建页模式）尚未执行，需要往线上工作区写入；单测只证明载荷形状，不证明服务端接受。
+**真机验收（CLI 载荷探针，2026-12-09 已完成）**：把代码产出的载荷（`fixtures/expected_current/flowus/v2_probe.json`，13 个块覆盖标题/段落/三层无序/双层有序/3×3 带表头表格/代码/引用/待办/分割线）原样追加到测试页 `4b266298…`，一次 200 全成功，逐层回读一致：
+
+- 三层无序列表真嵌套（子块 `parent.type=block_id`，不是靠文本缩进）；有序子项仍是 `numbered_list_item`。
+- 表格 `table_width=3`、`has_column_header=true`、两行各 3 格；表头首格 `bold=true`、数据格 `italic=true` 均保留。
+- `code.language="rs"` 原样、引用两段各成一块、`to_do.checked` 为 true/false、分割线正常。
+- 页面顶层块由 10 → 23，与追加的 13 个块吻合。
+
+探针页残留：`b511d0b7…`～`7490838b…` 共 10 块是上一轮手工拼载荷的旧内容，同页还有这次 13 块，整页可删。
+
+**未做 / 待办**：第八节第 2 段真机验收的另一半——**应用内发送**（验应用存的集成授权码过不过 v2），尚未执行；表 >100 行的二次挂行路径也只有单测覆盖，未上真机。
 
 ## 附录：独立审核记录（2026-12-09，只读，未改代码）
 
