@@ -15,6 +15,11 @@ pub fn load_fixture(name: &str) -> Value {
         .unwrap_or_else(|e| panic!("无法解析 fixture {}: {}", name, e))
 }
 
+/// 换行归一：golden 文件被 git 或编辑器改写成 CRLF，不算"输出变了"。
+fn normalized(s: &str) -> String {
+    s.trim().replace("\r\n", "\n")
+}
+
 /// 比较输出与 golden 文件。
 ///
 /// 文件不存在时**不再自动写入**：自动重建会把"当前输出"直接当成正确答案，
@@ -36,7 +41,7 @@ pub fn assert_or_update_golden(adapter: &str, name: &str, extension: &str, outpu
     if path.exists() {
         let expected = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("无法读取 golden 文件 {}: {}", path.display(), e));
-        if expected.trim() == output.trim() {
+        if normalized(&expected) == normalized(output) {
             return;
         }
         // 显式要求更新时才覆盖（用于「有意改变输出格式」的重构），平时一律报差异
@@ -49,8 +54,8 @@ pub fn assert_or_update_golden(adapter: &str, name: &str, extension: &str, outpu
             );
         }
         assert_eq!(
-            expected.trim(),
-            output.trim(),
+            normalized(&expected),
+            normalized(output),
             "[{}] {} 输出与 golden 文件不一致",
             adapter,
             name
