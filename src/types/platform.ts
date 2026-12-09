@@ -59,6 +59,19 @@ export function toInstanceItem(inst: PlatformInstance, types: PlatformTypeInfo[]
   }
 }
 
+/** 写入方式文案单一真源：label 给选择控件（长文案），short 给列表次行（短文案）。
+    key 与后端 supported_modes / publish_mode 同值（page | block），勿在模板里另写字面量。 */
+export const MODE_LABELS: Record<string, { label: string; short: string }> = {
+  page: { label: '创建子页面', short: '子页面' },
+  block: { label: '追加到页面', short: '追加' },
+}
+export function modeLabel(mode: string): string {
+  return MODE_LABELS[mode]?.label ?? mode
+}
+export function modeShort(mode: string): string {
+  return MODE_LABELS[mode]?.short ?? mode
+}
+
 // ── 平台图标字形（[ZC-10] 从 InstanceMenu 上收为单一规则源，管理页"当前目标"卡共用）──
 // 返回 'folder' 表示渲染文件夹线稿 SVG，否则是直接显示的字符；底色在 themes/*.css 的 --plat-*
 export const PLAT_GLYPHS: Record<string, string> = {

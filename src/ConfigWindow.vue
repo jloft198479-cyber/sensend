@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { useConfig } from './composables/useConfig'
+import { toInstanceItem, modeShort } from './types/platform'
 import TargetIcon from './components/TargetIcon.vue'
 import ToastLayer from './components/ToastLayer.vue'
 
@@ -45,12 +46,13 @@ const currentDefaultTarget = computed(() =>
     ? instances.value.find(i => i.id === defaultTargetId.value) ?? null
     : null,
 )
-const dtTypeName = computed(() =>
-  currentDefaultTarget.value
-    ? platformTypes.value.find(t => t.key === currentDefaultTarget.value!.platform_type)?.name
-      || currentDefaultTarget.value.platform_type
-    : '',
-)
+// [ZC-14] 列表行投影：平台名与写入方式文案都走单一真源（types/platform.ts），
+// 模板里不再逐行 platformTypes.find、也不再写字面量「追加 / 子页面」
+const rows = computed(() => instances.value.map(inst => ({
+  inst,
+  typeName: toInstanceItem(inst, platformTypes.value).typeName,
+  mode: inst.publish_mode ? modeShort(inst.publish_mode) : '',
+})))
 // [ZC-14] 顶栏要有主语：列表态说这是什么窗口，编辑态说在改谁（此前永远只有「发送目标」）
 const formTitle = computed(() => {
   if (!showForm.value) return '发送目标'
@@ -234,22 +236,17 @@ onMounted(() => {
 
     <!-- ═══ 已配置页面列表 ═══ -->
     <div v-else key="list" class="list-section">
-      <!-- [ZC-10] 当前目标卡：**只读状态**（2026-12-08 起不再提供「设为当前」按钮）。
+      <!-- [ZC-10] 当前目标状态行：**只读状态**（2026-12-08 起不再提供「设为当前」按钮）。
            改目标的唯一入口是正文打 @，那一下既完成选择也把它记进 config.json；
            在这儿再放一个按钮就是同一个值开第二扇门——而且按钮改了主窗不跟着变，
            反而更糟。loaded 后才渲染，骨架期不出现（否则会先说一句假话）。 -->
       <div v-if="loaded" class="default-target-card" :class="{ 'is-unset': !currentDefaultTarget }">
         <template v-if="currentDefaultTarget">
-          <!-- [ZC-13] 图标走 TargetIcon 单一渲染点，类型用全局 .type-badge -->
-          <TargetIcon :platform-type="currentDefaultTarget.platform_type" />
-          <div class="dt-text">
-            <span class="dt-name">{{ currentDefaultTarget.name }}</span>
-            <span class="dt-meta">
-              当前目标
-              <span class="type-badge">{{ dtTypeName }}</span>
-              <span class="dt-hint">正文打 @ 可换</span>
-            </span>
-          </div>
+          <!-- [ZC-13] 图标走 TargetIcon 单一渲染点；[ZC-14] 平台名从状态行撤下（列表次行已有） -->
+          <TargetIcon :platform-type="currentDefaultTarget.platform_type" variant="mono" />
+          <span class="dt-key">当前发往</span>
+          <span class="dt-name">{{ currentDefaultTarget.name }}</span>
+          <span class="dt-hint">正文打 @ 换</span>
         </template>
         <template v-else>
           <span class="dt-empty">还没选过发送目标 —— 在正文打 @ 选一个</span>
@@ -274,41 +271,28 @@ onMounted(() => {
         <button class="empty-action-btn" @click="openAddModal">添加第一个目标</button>
       </div>
       <div v-else class="instance-list">
-        <!-- [ZC-12] 整卡可点进编辑（此前卡片看着能点、点正文毫无反应）；键盘 Enter/Space 同样可达 -->
-        <div v-for="inst in instances" :key="inst.id" class="instance-card is-clickable"
-          role="button" tabindex="0" :aria-label="`编辑 ${inst.name}`"
-          @click="openEditModal(inst)"
-          @keydown.enter.prevent="openEditModal(inst)"
-          @keydown.space.prevent="openEditModal(inst)">
-          <div class="instance-info">
-            <!-- [ZC-13] 列表卡补图标 + 类型徽标：与 @ 列表/底栏同一套显示规则 -->
-            <TargetIcon :platform-type="inst.platform_type" />
-            <div class="instance-text">
-              <span class="instance-name">{{ inst.name }}</span>
-              <span class="instance-type">
-                <span class="type-badge">{{ platformTypes.find(t => t.key === inst.platform_type)?.name }}</span>
-                <span v-if="inst.publish_mode === 'block'" class="mode-tag">追加</span>
-                <span v-else-if="inst.publish_mode === 'page'" class="mode-tag">子页面</span>
-              </span>
-            </div>
+        <!-- [ZC-12] 整卡可点进编辑（此前卡片看着能点、点正文毫无反应）；键盘 Enter/Space 同样可达
+             [ZC-14] 一个动作一个入口：行尾只留删除，平台名与写入方式降为次行文字 -->
+        <div v-for="row in rows" :key="row.inst.id" class="instance-card is-clickable"
+          role="button" tabindex="0" :aria-label="`编辑 ${row.inst.name}`"
+          @click="openEditModal(row.inst)"
+          @keydown.enter.prevent="openEditModal(row.inst)"
+          @keydown.space.prevent="openEditModal(row.inst)">
+          <TargetIcon :platform-type="row.inst.platform_type" variant="mono" />
+          <div class="instance-text">
+            <span class="instance-name">{{ row.inst.name }}</span>
+            <span class="instance-type">{{ row.typeName }}<template v-if="row.mode"> · {{ row.mode }}</template></span>
           </div>
           <div class="instance-actions">
             <!-- [ZC-12] 删除确认与常态并列（不再顶掉编辑/删除），且给"取消"；行内操作全部 .stop 防冒泡进卡 -->
-            <button v-if="showDeleteConfirm === inst.id" class="confirm-btn delete-confirm" @click.stop="deleteInstance(inst.id)" aria-label="确认删除">
+            <button v-if="showDeleteConfirm === row.inst.id" class="confirm-btn delete-confirm" @click.stop="deleteInstance(row.inst.id)" aria-label="确认删除">
               确认删除
             </button>
-            <button v-if="showDeleteConfirm === inst.id" class="cancel-delete" @click.stop="showDeleteConfirm = null" aria-label="取消删除">
+            <button v-if="showDeleteConfirm === row.inst.id" class="cancel-delete" @click.stop="showDeleteConfirm = null" aria-label="取消删除">
               取消
             </button>
-            <button class="icon-btn" @click.stop="openEditModal(inst)" title="编辑" aria-label="编辑">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-              </svg>
-            </button>
-            <button class="icon-btn danger" :disabled="showDeleteConfirm === inst.id"
-              @click.stop="showDeleteConfirm = inst.id" title="删除" aria-label="删除">
+            <button class="icon-btn danger" :disabled="showDeleteConfirm === row.inst.id"
+              @click.stop="showDeleteConfirm = row.inst.id" title="删除" aria-label="删除">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/>
@@ -334,6 +318,9 @@ onMounted(() => {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  /* [ZC-14] 本窗专用几何（行高在行/确认行/骨架三处共用）；
+     36 高直接复用 --control-h-lg，不再另立同值变量 */
+  --cfg-row-h: 44px;
 }
 
 /* ═══ 顶栏 ═══ */
@@ -613,8 +600,9 @@ onMounted(() => {
 /* ═══ 实例列表 ═══ */
 .list-section {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--space-16) var(--space-20);
+  padding: var(--space-16);
 }
 .empty-state {
   display: flex;
@@ -671,48 +659,51 @@ onMounted(() => {
 .instance-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
+/* [ZC-14] 行高 44、无边框、hover 只给底色：8 条目标在 420×580 里一行一个动作，
+   去掉边框后视线上不再是一排盒子，靠 hover 底色反馈可点。 */
 .instance-card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-10) var(--space-12);
-  background: var(--bg);
-  border: 1px solid var(--border-color);
+  gap: var(--space-10);
+  height: var(--cfg-row-h);
+  padding: 0 var(--space-10);
   border-radius: var(--radius-md);
-  transition: all var(--dur-fast) ease;
+  background: transparent;
+  transition: background-color var(--dur-fast) ease;
 }
 /* [ZC-12] 整卡可点进编辑：cursor 跟手 + 键盘可达（Enter/Space 由模板绑定，焦点环走全局 :focus-visible） */
 .instance-card.is-clickable {
   cursor: pointer;
 }
-.instance-card:hover {
-  border-color: var(--control-border);
-  box-shadow: var(--shadow-e1);
+.instance-card.is-clickable:hover {
+  background: var(--gray-hover);
 }
 
-/* [ZC-10] 当前目标卡：**只读状态**，不是第二扇改目标的门（2026-12-08）。
+/* [ZC-10] 当前目标状态行：**只读状态**，不是第二扇改目标的门（2026-12-08）。
    改目标唯一入口是正文打 @ —— 那一下既完成选择、也把它记进 config.json。
-   这里只回答"现在发往哪儿"，不再提供按钮。 */
+   这里只回答"现在发往哪儿"，不再提供按钮。[ZC-14] 收成 36 高一行的状态条。 */
 .default-target-card {
   display: flex;
   align-items: center;
-  gap: var(--space-10);
-  padding: var(--space-10) var(--space-12);
+  gap: var(--space-8);
+  height: var(--control-h-lg);
+  padding: 0 var(--space-10);
   background: var(--accent-light);
-  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-12);
 }
-.default-target-card.is-unset { background: var(--bg); }
-.dt-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
+.default-target-card.is-unset { background: var(--gray-input-bg); }
+/* 「当前发往」是标签，名字是主体，指路在右端 */
+.dt-key {
+  flex: none;
+  font-size: var(--text-2xs);
+  color: var(--muted);
 }
 .dt-name {
+  flex: 1;
+  min-width: 0;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fg);
@@ -720,20 +711,15 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dt-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  font-size: var(--text-2xs);
-  color: var(--muted);
-}
 .dt-empty {
   font-size: var(--text-xs);
   color: var(--muted);
 }
 /* 改目标的指路：按钮拆了，这里必须留一句"去哪改"，否则用户找不到入口。
-   颜色与 .dt-meta 一致（不再额外降透明度——那会把对比度压到 4.5 以下） */
+   颜色用 --muted（不再额外降透明度——那会把对比度压到 4.5 以下） */
 .dt-hint {
+  flex: none;
+  font-size: var(--text-2xs);
   color: var(--muted);
 }
 
@@ -746,10 +732,7 @@ onMounted(() => {
   gap: var(--space-8);
   cursor: default;
 }
-.skeleton-card:hover {
-  border-color: var(--border-color);
-  box-shadow: none;
-}
+/* 骨架不带 .is-clickable，本就吃不到 hover 底色，无需再单独压制 */
 .skeleton-line {
   display: block;
   height: var(--text-md);
@@ -763,14 +746,9 @@ onMounted(() => {
   0%, 100% { opacity: 0.55; }
   50% { opacity: 1; }
 }
-.instance-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  min-width: 0;
-}
 .instance-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
@@ -783,22 +761,13 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* [ZC-14] 次行「平台名 · 写入方式」：一行文字，超长截断（原为徽标 + mode-tag 两个块） */
 .instance-type {
   font-size: var(--text-2xs);
   color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-.mode-tag {
-  height: 18px;
-  line-height: 18px;
-  padding: 0 var(--space-6);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--accent-strong);
-  background: var(--accent-light);
-  border-radius: var(--radius-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .instance-actions {
   display: flex;
