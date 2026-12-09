@@ -58,12 +58,16 @@ html, body, #app { width: 100%; height: 100%; overflow: hidden; }
   --control-h-md: 32px;
   --control-h-lg: 36px;
   --menu-row-h: 28px;
+  /* 实例列表专用行高（@ 弹层 / 底栏目标弹窗）：34 = 设计稿给定值。
+     命令类菜单（斜杠菜单、设置菜单、主题菜单）仍是 28 —— 它们是"点一下就完"，
+     实例列表是"读名字、比平台、扫一列"，行太紧会连成一片。两类不共用同一个尺寸。 */
+  --menu-row-h-lg: 34px;
   --menu-pad: 4px;
   --menu-pad-y: 8px;   /* 弹层内部上下留白（首/末行与边框之间） */
   --list-edge-gap: 12px;
   --mention-max-rows: 8;
-  /* 弹层总高 = 整行数 × 行高 + 上下留白（默认 8×28+8×2 = 240） */
-  --menu-max-h: calc(var(--menu-row-h) * var(--mention-max-rows) + var(--menu-pad-y) * 2);
+  /* 弹层总高 = 整行数 × 行高 + 上下留白（默认 8×34+8×2 = 288；行高按实例列表的 34 算） */
+  --menu-max-h: calc(var(--menu-row-h-lg) * var(--mention-max-rows) + var(--menu-pad-y) * 2);
   --mention-flip-min: 80px;
   --toast-top: 52px;
   --toast-right: 12px;

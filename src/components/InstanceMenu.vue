@@ -181,7 +181,7 @@ defineExpose({ onKeyDown })
         @mousemove="onItemHover(row.index)"
         :aria-label="row.item.label"
       >
-        <TargetIcon :platform-type="row.item.platform_type" size="sm" variant="mono" />
+        <TargetIcon :platform-type="row.item.platform_type" size="sm" variant="mono" class="inst-icon" />
         <span class="inst-name">
           <template v-for="(seg, si) in splitHit(row.item.name, props.query)" :key="si">
             <mark v-if="seg.hit" class="inst-hit">{{ seg.t }}</mark>
@@ -211,9 +211,9 @@ defineExpose({ onKeyDown })
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   /* 上下留白不用 padding（会随内容滚走），改用下方 sticky 占位条 */
-  padding: 0 var(--menu-pad);
+  padding: 0 var(--space-6);
   box-shadow: var(--shadow-e2);
   font-family: var(--font-sans);
   z-index: var(--z-dropdown);
@@ -230,11 +230,11 @@ defineExpose({ onKeyDown })
 }
 .inst-menu::before {
   top: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 .inst-menu::after {
   bottom: 0;
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 /* 空态自带内边距，不需要占位条 */
 .inst-empty::before,
@@ -251,7 +251,7 @@ defineExpose({ onKeyDown })
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  padding: var(--space-6) var(--space-8) var(--space-2);
+  padding: var(--space-8) var(--space-10) var(--space-6);
 }
 /* 组之间一条发丝线；第一组不画（顶上就是弹窗边缘） */
 .inst-group:not(.is-first) {
@@ -281,10 +281,10 @@ defineExpose({ onKeyDown })
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-10);
   width: 100%;
-  height: var(--menu-row-h);
-  padding: 0 var(--space-8);
+  height: var(--menu-row-h-lg);
+  padding: 0 var(--space-10);
   margin: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -309,13 +309,19 @@ defineExpose({ onKeyDown })
 .inst-item.is-selected::before {
   content: '';
   position: absolute;
-  left: var(--space-2);
-  top: 50%;
-  transform: translateY(-50%);
+  left: 0;
+  top: 7px;
+  bottom: 7px;
   width: 2px;
-  height: 14px;
   border-radius: var(--radius-xs);
   background: var(--accent-strong);
+}
+/* 选中行：名字加重、图标跟着亮一档 —— 整行是一个整块，不是只换底色 */
+.inst-item.is-selected .inst-name {
+  font-weight: 600;
+}
+.inst-item.is-selected .inst-icon {
+  color: var(--accent-strong);
 }
 /* [ZC-11] 当前目标：名字走可读主色；竖条让给选中态后，识别靠颜色 + 行内「当前」 */
 .inst-item.is-current .inst-name {
@@ -332,7 +338,7 @@ defineExpose({ onKeyDown })
   flex: 1 1 auto;
   min-width: 0;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--fg);
   overflow: hidden;
   text-overflow: ellipsis;

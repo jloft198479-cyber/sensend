@@ -17,8 +17,9 @@ const props = withDefaults(defineProps<{
   variant: 'brand',
 })
 // 线稿尺寸与描边宽度只在这里各定一次（此前 4 个分支各写一遍 width/height/stroke）
-const glyphPx = computed(() => (props.variant === 'mono' ? 17 : 12))
-const strokeW = computed(() => (props.variant === 'mono' ? 1.6 : 2))
+// mono+sm 是 @ 弹层：16 盒里放 16 字形、1.8 描边（设计稿值，线比品牌色块里的更细一点才不显重）
+const glyphPx = computed(() => (props.variant === 'mono' ? (props.size === 'sm' ? 16 : 17) : 12))
+const strokeW = computed(() => (props.variant === 'mono' ? (props.size === 'sm' ? 1.8 : 1.6) : 2))
 </script>
 
 <template>

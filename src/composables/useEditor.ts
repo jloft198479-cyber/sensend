@@ -295,7 +295,9 @@ export function useSensendEditor(
                   return Number.isFinite(n) ? n : fallback
                 }
                 const edgeGap = token('--list-edge-gap', 12)
-                const rowH = token('--menu-row-h', 28)
+                // 实例列表行高（34）单列一个 token：命令类菜单仍 28，限高必须跟实例列表走，
+                // 否则按 28 算会在 34 行高的列表上切掉半行末行
+                const rowH = token('--menu-row-h-lg', 34)
                 const padY = token('--menu-pad-y', 6) * 2
                 const maxRows = token('--mention-max-rows', 8)
                 const flipMin = token('--mention-flip-min', 80)
