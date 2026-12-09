@@ -162,16 +162,17 @@ input:focus-visible,
    @ 弹层 / 底栏 / 管理页三处都不再出现右侧灰底徽标，全局类零消费即僵尸。 */
 
 /* ═══ 状态药丸：全应用"只读状态"的唯一形状 ═══
-   规则：状态用全圆角 + 主题色（accent-light / accent-strong / accent 描边），
+   规则：药丸形 + 主题色（accent-light / accent-strong / accent 描边），
    颜色全部来自七套主题的同一组变量，换主题自动跟着变，一处改全应用变。
-   用途：底栏「当前发送目标」这类不可点、只报状态的短标签。
+   圆角取 --radius-md：50% 在 24 高的胶囊上会变成"泡泡"，8 保留四个小圆角，
+   仍是一只药丸但不是圆球。用途：底栏「当前发送目标」这类不可点、只报状态的短标签。
    不要用它在别处表达"可点"——可点的一律走 .footer-btn / button 体系。 */
 .status-pill {
   display: inline-flex;
   align-items: center;
   padding: var(--space-2) var(--space-10);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   background: var(--accent-light);
   color: var(--accent-strong);
   font-size: var(--text-xs);
