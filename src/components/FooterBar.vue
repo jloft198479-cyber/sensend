@@ -226,25 +226,27 @@ function onDocClick(e: MouseEvent) {
   min-width: 0;
 }
 /* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
-/* 只读状态 = 一句状态，不是按钮：所有容器属性归零（底色/描边/圆角/内边距全去掉）。
-   一眼可点的暗示来自"容器"而不是"颜色"，所以问题不在色值，在形状。 */
+/* 标签（tag）形态：小圆角 + 淡底 + 1px 发丝边 + 紧内边距。
+   上一版全圆角彩底是"按钮"，上一版去掉容器又变成"没有东西" —— 折中在标签：
+   有形状但不唤起点按欲，因为标签是"贴上去的名签"，按钮才是"能按的东西"。 */
 .target-status .platform-mention {
   pointer-events: none;
-  background: transparent;
-  border-color: transparent;
-  border-radius: 0;
-  padding: 0;
+  background: var(--bg-hover);
+  border-color: var(--border-color);
+  border-radius: var(--radius-xs);
+  padding: var(--space-2) var(--space-6);
   color: var(--fg);
 }
 .tm-at {
   color: var(--muted);
 }
-/* 药丸特有差异（原版保留）：内容字体 + 收窄截断 */
+/* 标签的排版：比正文小一号、行高收紧，长度超了省略 */
 .target-mention {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-editor);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
   max-width: 160px;
   overflow: hidden;
 }
@@ -253,11 +255,11 @@ function onDocClick(e: MouseEvent) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 空态只说一句"还没选"，不画成一块可点的框（同样不给容器） */
+/* 空态：同一个标签壳，只把字降成次要色 —— 位置和尺寸都不跳 */
 .target-mention.placeholder {
   color: var(--muted);
-  background: transparent;
-  border-color: transparent;
+  background: var(--bg-hover);
+  border-color: var(--border-color);
 }
 
 /* 字数统计 */
