@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { useConfig } from './composables/useConfig'
@@ -62,6 +62,28 @@ const formTitle = computed(() => {
 
 // [ZC-12] 删除确认改"并列 + 取消"：确认/取消与编辑删除图标并排，用户自主决定，
 // 不再 3 秒自动回退（自动回退会让手慢的用户没点完就丢掉确认态）
+// [ZC-14] 确认态换成整行后，原删除钮从 DOM 消失 → 焦点会掉到 body。
+// 这里只做两件事：确认行出现时聚焦「取消」；取消后把焦点还给那一行的删除钮。
+let confirmCancelEl: HTMLButtonElement | null = null
+const deleteBtnEls = new Map<string, HTMLButtonElement>()
+function bindConfirmCancel(el: unknown) {
+  confirmCancelEl = el instanceof HTMLButtonElement ? el : null
+}
+function bindDeleteBtn(id: string, el: unknown) {
+  if (el instanceof HTMLButtonElement) deleteBtnEls.set(id, el)
+  else deleteBtnEls.delete(id)
+}
+async function askDelete(id: string) {
+  showDeleteConfirm.value = id
+  await nextTick()
+  confirmCancelEl?.focus()
+}
+async function cancelDelete() {
+  const id = showDeleteConfirm.value
+  showDeleteConfirm.value = null
+  await nextTick()
+  if (id) deleteBtnEls.get(id)?.focus()
+}
 // [ZC-12] 返回/关闭的 dirty 拦截：行内二次确认（同按钮变文案），不弹模态框
 const exitConfirm = ref<'none' | 'back' | 'close'>('none')
 let exitTimer: ReturnType<typeof setTimeout> | null = null
@@ -273,26 +295,26 @@ onMounted(() => {
       <div v-else class="instance-list">
         <!-- [ZC-12] 整卡可点进编辑（此前卡片看着能点、点正文毫无反应）；键盘 Enter/Space 同样可达
              [ZC-14] 一个动作一个入口：行尾只留删除，平台名与写入方式降为次行文字 -->
-        <div v-for="row in rows" :key="row.inst.id" class="instance-card is-clickable"
-          role="button" tabindex="0" :aria-label="`编辑 ${row.inst.name}`"
-          @click="openEditModal(row.inst)"
-          @keydown.enter.prevent="openEditModal(row.inst)"
-          @keydown.space.prevent="openEditModal(row.inst)">
-          <TargetIcon :platform-type="row.inst.platform_type" variant="mono" />
-          <div class="instance-text">
-            <span class="instance-name">{{ row.inst.name }}</span>
-            <span class="instance-type">{{ row.typeName }}<template v-if="row.mode"> · {{ row.mode }}</template></span>
+        <template v-for="row in rows" :key="row.inst.id">
+          <!-- [ZC-14] 确认态是**独立元素**：不继承整行的 role/tabindex/@click，
+               否则点确认行空白处会冒进编辑（删除/取消仍是真 button） -->
+          <div v-if="showDeleteConfirm === row.inst.id" class="instance-card is-confirming">
+            <span class="confirm-q">删除「<b>{{ row.inst.name }}</b>」？</span>
+            <button class="row-btn danger-solid" @click="deleteInstance(row.inst.id)" aria-label="确认删除">删除</button>
+            <button :ref="(el) => bindConfirmCancel(el)" class="row-btn" @click="cancelDelete" aria-label="取消删除">取消</button>
           </div>
-          <div class="instance-actions">
-            <!-- [ZC-12] 删除确认与常态并列（不再顶掉编辑/删除），且给"取消"；行内操作全部 .stop 防冒泡进卡 -->
-            <button v-if="showDeleteConfirm === row.inst.id" class="confirm-btn delete-confirm" @click.stop="deleteInstance(row.inst.id)" aria-label="确认删除">
-              确认删除
-            </button>
-            <button v-if="showDeleteConfirm === row.inst.id" class="cancel-delete" @click.stop="showDeleteConfirm = null" aria-label="取消删除">
-              取消
-            </button>
-            <button class="icon-btn danger" :disabled="showDeleteConfirm === row.inst.id"
-              @click.stop="showDeleteConfirm = row.inst.id" title="删除" aria-label="删除">
+          <div v-else class="instance-card is-clickable"
+            role="button" tabindex="0" :aria-label="`编辑 ${row.inst.name}`"
+            @click="openEditModal(row.inst)"
+            @keydown.enter.prevent="openEditModal(row.inst)"
+            @keydown.space.prevent="openEditModal(row.inst)">
+            <TargetIcon :platform-type="row.inst.platform_type" variant="mono" />
+            <div class="instance-text">
+              <span class="instance-name">{{ row.inst.name }}</span>
+              <span class="instance-type">{{ row.typeName }}<template v-if="row.mode"> · {{ row.mode }}</template></span>
+            </div>
+            <button :ref="(el) => bindDeleteBtn(row.inst.id, el)" class="icon-btn danger"
+              @click.stop="askDelete(row.inst.id)" title="删除" aria-label="删除">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"/>
@@ -300,7 +322,7 @@ onMounted(() => {
               </svg>
             </button>
           </div>
-        </div>
+        </template>
       </div>
     </div>
     <!-- 配置窗是独立 webview（独立 JS 上下文），useToast 的队列必须由本窗口内的 ToastLayer 渲染 -->
@@ -640,21 +662,6 @@ onMounted(() => {
   transition: background var(--dur-fast) ease;
 }
 .empty-action-btn:hover { background: var(--accent-fill-hover); }
-/* [ZC-12] 删除确认的"取消"：与"确认删除"并列的退出路径 */
-.cancel-delete {
-  height: var(--control-h-xs);
-  padding: 0 var(--space-8);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all var(--dur-fast) ease;
-}
-.cancel-delete:hover { border-color: var(--muted); color: var(--fg); }
 
 .instance-list {
   display: flex;
@@ -679,6 +686,48 @@ onMounted(() => {
 }
 .instance-card.is-clickable:hover {
   background: var(--gray-hover);
+}
+/* [ZC-14] 删除确认就地换整行：行高不变、其它行一格不动；浅红底 + 一句问句 + 真按钮 */
+.instance-card.is-confirming {
+  gap: var(--space-8);
+  background: var(--danger-bg);
+}
+.confirm-q {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.confirm-q b { font-weight: 600; }
+/* 行内小按钮：删除实心危险、取消描边 */
+.row-btn {
+  flex: none;
+  height: var(--control-h-xs);
+  padding: 0 var(--space-10);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.row-btn:hover { border-color: var(--muted); color: var(--fg); }
+.row-btn.danger-solid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--fg-on-accent);
+}
+.row-btn.danger-solid:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--fg-on-accent);
 }
 
 /* [ZC-10] 当前目标状态行：**只读状态**，不是第二扇改目标的门（2026-12-08）。
@@ -769,12 +818,6 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.instance-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex-shrink: 0;
-}
 .icon-btn {
   width: var(--btn-size);
   height: var(--btn-size);
@@ -786,7 +829,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
   padding: 0;
 }
 .icon-btn:hover { background: var(--gray-hover); color: var(--fg); }
@@ -794,20 +838,6 @@ onMounted(() => {
 .icon-btn.danger { color: var(--danger); opacity: 0.72; }
 .icon-btn.danger:hover { opacity: 1; background: var(--danger-bg); }
 .icon-btn.danger:disabled { opacity: 0.3; cursor: default; }
-.confirm-btn {
-  height: var(--control-h-sm);
-  padding: 0 var(--space-10);
-  border: 1px solid var(--danger);
-  background: var(--danger-bg);
-  color: var(--danger);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  transition: all var(--dur-fast);
-}
-.confirm-btn:hover { background: var(--danger-bg); }
 
 /* [ZC-12] 视图切换改瞬时（原 out-in 交叉期约 200ms 空白帧），过渡 CSS 一并移除 */
 
