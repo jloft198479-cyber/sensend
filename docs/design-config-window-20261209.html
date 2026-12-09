@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Sensend · 发送目标管理窗 · 重设计</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    width:1600px;background:#0E1116;color:#E7EAEF;
+    font-family:'DM Sans','PingFang SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .board{width:1600px;padding:52px 64px 44px}
+
+  /* ── 头部 ── */
+  .eyebrow{font-size:11.5px;letter-spacing:.18em;color:#5B6472;font-weight:600}
+  h1{font-size:40px;font-weight:800;letter-spacing:-.02em;margin:12px 0 14px;line-height:1.15}
+  h1 em{font-style:normal;color:#3FCE84}
+  .lede{font-size:13.5px;line-height:1.75;color:#98A2B3;max-width:1000px}
+  .lede b{color:#D5DBE5;font-weight:600}
+  .rule{height:1px;background:#1C222B;margin:34px 0 0}
+
+  /* ── 网格 ── */
+  .grid{display:grid;grid-template-columns:420px 420px 1fr;gap:44px 56px;margin-top:34px;align-items:start}
+  .cap{display:flex;align-items:baseline;gap:9px;margin-bottom:12px}
+  .sn{font-size:11px;font-weight:700;letter-spacing:.1em;color:#3FCE84}
+  .cap b{font-size:14px;font-weight:700;color:#E7EAEF;letter-spacing:.01em}
+  .cap .tag{font-size:11px;color:#6B7480;margin-left:auto}
+
+  /* ── 窗口壳 ── */
+  .win{
+    width:420px;height:580px;background:#F7FAF8;border-radius:10px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;
+    box-shadow:0 20px 54px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);
+  }
+  .tb{height:44px;flex:none;background:#EAF7EF;display:flex;align-items:center;
+      justify-content:space-between;padding:0 12px 0 14px}
+  .tb .t{font-size:13px;font-weight:700;color:#333;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-r{display:flex;align-items:center;gap:8px;flex:none}
+  .sq32{width:32px;height:32px;border-radius:8px;background:#1B7F4B;color:#fff;
+        display:grid;place-items:center;font-size:17px;line-height:1}
+  .sq28{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:#6B6B6B}
+  .sq28 svg{width:14px;height:14px}
+  .btn-wide{min-width:148px;height:32px;padding:0 16px;border-radius:8px;background:#F3F6F4;
+            color:#666;font-size:13px;font-weight:600;display:flex;align-items:center;
+            justify-content:center;gap:6px;white-space:nowrap}
+  .btn-back28{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:#666;flex:none}
+  .btn-back28 svg{width:14px;height:14px}
+  .tb-title-row{display:flex;align-items:center;gap:8px;min-width:0}
+
+  .body{flex:1;overflow:hidden;display:flex;flex-direction:column}
+
+  /* ── 现状：当前目标卡 ── */
+  .list-old{padding:16px 20px 0;display:flex;flex-direction:column}
+  .dt-old{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#EAF7EF;
+          border:1px solid rgba(20,45,30,.09);border-radius:8px;margin-bottom:12px}
+  .dt-old .name{font-size:13px;font-weight:600;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dt-old .meta{font-size:11px;color:#6B6B6B;display:flex;align-items:center;gap:6px;margin-top:2px}
+  .dt-old .txt{min-width:0}
+
+  .ico20{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;flex:none;color:#fff}
+  .ico20 svg{width:12px;height:12px}
+  .ico20.flowus{background:#2CAF68}
+  .ico20.notion{background:#37352F}
+  .ico20.lark{background:#3370FF}
+  .ico20.local{background:#94A3B8}
+
+  .badge{height:18px;line-height:18px;padding:0 6px;border-radius:4px;background:rgba(0,0,0,.06);
+         font-size:11px;font-weight:500;color:#6B6B6B;white-space:nowrap;flex:none}
+  .mtag{height:18px;line-height:18px;padding:0 6px;border-radius:4px;background:#EAF7EF;
+        font-size:11px;font-weight:600;color:#1B7F4B;white-space:nowrap;flex:none}
+
+  .card-old{display:flex;align-items:center;justify-content:space-between;gap:8px;
+            padding:10px 12px;background:#fff;border:1px solid rgba(20,45,30,.09);
+            border-radius:8px;margin-bottom:8px}
+  .card-old .info{display:flex;align-items:center;gap:10px;min-width:0}
+  .card-old .txt{min-width:0}
+  .card-old .n{display:block;font-size:13px;font-weight:600;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-old .t2{display:flex;align-items:center;gap:6px;margin-top:2px}
+  .acts{display:flex;align-items:center;gap:4px;flex:none}
+  .ibtn{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:#6B6B6B}
+  .ibtn svg{width:14px;height:14px}
+  .ibtn.danger{color:#C0271F;opacity:.72}
+  .ibtn.danger svg{width:12px;height:12px}
+  .cfm{height:28px;padding:0 10px;border-radius:6px;background:#FEF2F2;border:1px solid #C0271F;
+       color:#C0271F;font-size:11px;font-weight:600;display:flex;align-items:center;white-space:nowrap}
+  .cxl{height:24px;padding:0 8px;border-radius:6px;border:1px solid rgba(20,45,30,.09);
+       color:#6B6B6B;font-size:11px;font-weight:500;display:flex;align-items:center;white-space:nowrap}
+
+  /* ── 现状：表单 ── */
+  .form-old{padding:20px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+  .gtitle{font-size:13px;font-weight:600;color:#333}
+  .frow{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .frow:first-of-type{margin-top:14px}
+  .flabel{font-size:12px;font-weight:600;color:#333;display:flex;align-items:center;gap:6px}
+  .fin{height:36px;border:1px solid #8A8A8A;border-radius:8px;background:#F9FBFA;
+       font-size:13px;color:#333;display:flex;align-items:center;padding:0 12px;overflow:hidden;white-space:nowrap}
+  .fin.ph{color:#707070}
+  .fin.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;letter-spacing:.02em}
+  .sel{position:relative}
+  .sel:after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;
+             border-right:2px solid #6B6B6B;border-bottom:2px solid #6B6B6B;
+             transform:translateY(-70%) rotate(45deg)}
+  .two{display:flex;gap:10px;margin-top:2px}
+  .abtn{flex:1;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+        font-size:13px;font-weight:600}
+  .abtn.test{background:#F3F6F4;color:#333}
+  .abtn.save{background:#1B7F4B;color:#fff}
+  .tmsg{margin-top:10px;font-size:12px;color:#15803D;display:flex;align-items:center;gap:5px}
+
+  /* ── 方案：列表 ── */
+  .list-new{padding:16px;display:flex;flex-direction:column}
+  .status{height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;
+          background:#EAF7EF;border-radius:8px;margin-bottom:12px}
+  .status .k{font-size:11px;color:#6B6B6B;flex:none}
+  .status .v{font-size:13px;font-weight:600;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .status .hint{margin-left:auto;font-size:11px;color:#6B6B6B;flex:none}
+  .row-new{height:44px;display:flex;align-items:center;gap:10px;padding:0 10px;
+           border-radius:8px;margin-bottom:6px}
+  .row-new.hover{background:#F3F6F4}
+  .row-new .txt{min-width:0;flex:1}
+  .row-new .n{display:block;font-size:13px;font-weight:600;color:#333;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-new .m{display:block;font-size:11px;color:#6B6B6B;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .line-ico{width:20px;height:20px;display:grid;place-items:center;flex:none;color:#5F6B63}
+  .line-ico svg{width:17px;height:17px}
+  .row-new .del{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:#6B6B6B;flex:none}
+  .row-new .del svg{width:13px;height:13px}
+  .row-cfm{height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;
+           background:#FEF2F2;margin-bottom:6px}
+  .row-cfm .q{font-size:12px;color:#333;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row-cfm .q b{font-weight:600}
+  .row-cfm .go{height:24px;padding:0 10px;border-radius:6px;background:#C0271F;color:#fff;
+               font-size:11px;font-weight:600;display:flex;align-items:center}
+  .row-cfm .no{height:24px;padding:0 8px;border-radius:6px;border:1px solid rgba(20,45,30,.09);
+               color:#6B6B6B;font-size:11px;display:flex;align-items:center}
+
+  /* ── 方案：表单 ── */
+  .form-new{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .grp{background:#F9FBFA;border:1px solid rgba(20,45,30,.06);border-radius:8px;padding:11px 12px}
+  .grp .gt{font-size:11px;font-weight:600;color:#6B6B6B;letter-spacing:.06em;margin-bottom:8px}
+  .fld{margin-bottom:10px}
+  .fld:last-child{margin-bottom:0}
+  .fld .lb{font-size:12px;font-weight:600;color:#333;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .fld .lb .tip{margin-left:auto;font-size:11px;color:#6B6B6B;font-weight:400}
+  .inp{height:36px;border:1px solid #8A8A8A;border-radius:8px;background:#fff;
+       font-size:13px;color:#333;display:flex;align-items:center;padding:0 12px;position:relative;
+       overflow:hidden;white-space:nowrap}
+  .inp.mono{font-family:'Cascadia Mono',Consolas,monospace;font-size:12px;letter-spacing:.03em;color:#5B6660}
+  .inp .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:#6B6B6B}
+  .inp .eye svg{width:14px;height:14px}
+  .seg{display:flex;height:32px;background:#EDF2EF;border-radius:8px;padding:2px;gap:2px}
+  .seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;
+            font-weight:600;color:#6B6B6B;border-radius:6px}
+  .seg span.on{background:#fff;color:#1B7F4B;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .foot{height:56px;flex:none;border-top:1px solid rgba(20,45,30,.09);background:#fff;
+        display:flex;align-items:center;gap:10px;padding:0 16px}
+  .foot .test{height:32px;padding:0 14px;border-radius:8px;background:#F3F6F4;color:#333;
+              font-size:13px;font-weight:600;display:flex;align-items:center}
+  .foot .stat{display:flex;align-items:center;gap:5px;font-size:11px;color:#15803D}
+  .foot .stat .dot{width:5px;height:5px;border-radius:50%;background:#15803D}
+  .foot .save{margin-left:auto;height:32px;padding:0 18px;border-radius:8px;background:#1B7F4B;
+              color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center}
+
+  /* ── 标注针 ── */
+  .pin{position:absolute;width:19px;height:19px;border-radius:50%;background:#3FCE84;color:#08110C;
+       font-size:11px;font-weight:800;display:grid;place-items:center;z-index:5;
+       box-shadow:0 0 0 3px rgba(63,206,132,.22)}
+  .pin.blue{background:#6EA8FF;color:#06101D;box-shadow:0 0 0 3px rgba(110,168,255,.22)}
+
+  /* ── 右栏 ── */
+  .col{display:flex;flex-direction:column;gap:26px}
+  .col h3{font-size:11px;letter-spacing:.14em;color:#5B6472;font-weight:700;margin-bottom:12px}
+  .issues{display:flex;flex-direction:column;gap:11px}
+  .issue{display:flex;gap:10px;font-size:12.5px;line-height:1.6;color:#A8B2C1}
+  .issue .num{flex:none;width:19px;height:19px;border-radius:50%;background:#1B2430;color:#3FCE84;
+              font-size:10.5px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+  .issue b{color:#E7EAEF;font-weight:600}
+  .note{font-size:12px;line-height:1.65;color:#7C8698;border-left:2px solid #253040;padding-left:12px}
+  table.sp{width:100%;border-collapse:collapse;font-size:12px}
+  table.sp th{text-align:left;font-size:10.5px;letter-spacing:.1em;color:#5B6472;
+              font-weight:700;padding:0 0 8px;border-bottom:1px solid #1E2833}
+  table.sp td{padding:7px 0;border-bottom:1px solid #161D26;color:#98A2B3;vertical-align:top}
+  table.sp td:first-child{color:#C9D2DF;padding-right:12px}
+  table.sp td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#8FA0B4;white-space:nowrap}
+
+  .band{margin-top:44px;border-top:1px solid #1C222B;padding-top:18px;
+        display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+  .band h4{font-size:11px;letter-spacing:.14em;color:#5B6472;font-weight:700;margin-bottom:8px}
+  .band p{font-size:12.5px;line-height:1.7;color:#98A2B3}
+  .band p b{color:#D5DBE5;font-weight:600}
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="eyebrow">SENSEND · 发送目标管理窗 · 重设计</div>
+  <h1>管理页不是一张清单，<br>是<em>「改哪一条」</em>和<em>「改它什么」</em></h1>
+  <p class="lede">
+    窗口只有 420×580，所以问题不在元素多少，而在<b>每个元素站错了位置</b>：功能动作和窗口按钮挤在一排、一条目标开两个编辑入口、
+    删除确认塞进行尾把整行挤变形、编辑态顶栏不说是谁、表单只是几个输入框叠着。
+    四帧讲完：现状两态 → 怎么改 → 改完的样子，右栏是六个病灶和可直接落代码的数值。
+  </p>
+  <div class="rule"></div>
+
+  <div class="grid">
+    <!-- 01 现状：列表 -->
+    <figure>
+      <div class="cap"><span class="sn">01</span><b>现状 · 目标列表</b><span class="tag">420 × 580</span></div>
+      <div class="win" id="w1"></div>
+    </figure>
+
+    <!-- 02 方案：列表 -->
+    <figure>
+      <div class="cap"><span class="sn">02</span><b>方案 · 目标列表</b><span class="tag">一个动作一个入口</span></div>
+      <div class="win" id="w2"></div>
+    </figure>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <div>
+        <h3>六个病灶</h3>
+        <div class="issues">
+          <div class="issue"><span class="num">1</span><div><b>功能动作贴着窗口按钮站。</b>新增只有一个 32 方的绿加号，还比旁边的关闭（28）大一号，没有任何文字——不悬停不知道是什么，而窗口 420 宽完全放得下四个字。</div></div>
+          <div class="issue"><span class="num">2</span><div><b>一条目标两个编辑入口。</b>整卡已经可点进编辑，行尾又给一支铅笔；同时点错到右侧会误触删除。</div></div>
+          <div class="issue"><span class="num">3</span><div><b>删除确认塞进行尾。</b>一点删除，行里硬挤进「确认删除」「取消」两个文字按钮，名字当场被压成省略号，整行变形；垃圾桶还留在原地变成禁用灰。</div></div>
+          <div class="issue"><span class="num">4</span><div><b>编辑态没有主语。</b>顶栏永远写着「发送目标」，进到表单里看不出在改谁、也分不出这是新增还是编辑；返回按钮写死 148px 宽，里面只有一个词。</div></div>
+          <div class="issue"><span class="num">5</span><div><b>表单是一串裸输入框。</b>「基础信息」「连接凭证」只是两行 13px 粗体字，下面直接铺输入框：凭证、发到哪、写哪种，视觉上混成一片白。</div></div>
+          <div class="issue"><span class="num">6</span><div><b>测试与保存各占一半宽。</b>次要动作用了主按钮的面积；测试成功后跳出一行「可以保存了」，把按钮顶下去，布局跟着抖一下——而保存其实一直可用，这句话本身在说假前置条件。</div></div>
+        </div>
+        <p class="note" style="margin-top:14px">另有一处重复：当前目标在顶部卡片出现一次、在列表里又出现一次，同一条数据两处渲染，且顶部那张卡看着能点却点不动。</p>
+      </div>
+    </div>
+
+    <!-- 03 现状：表单 -->
+    <figure>
+      <div class="cap"><span class="sn">03</span><b>现状 · 编辑表单</b><span class="tag">420 × 580</span></div>
+      <div class="win" id="w3"></div>
+    </figure>
+
+    <!-- 04 方案：表单 -->
+    <figure>
+      <div class="cap"><span class="sn">04</span><b>方案 · 编辑表单</b><span class="tag">分区 + 固定动作条</span></div>
+      <div class="win" id="w4"></div>
+    </figure>
+
+    <div class="col" style="gap:22px">
+      <div>
+        <h3>改了什么，一句一条</h3>
+        <div class="issues">
+          <div class="issue"><span class="num">A</span><div><b>顶栏只放两件事：</b>标题 + 新增（带字的 28 高按钮）+ 窗口关闭，三件同一高度、同一行。</div></div>
+          <div class="issue"><span class="num">B</span><div><b>一行一个动作：</b>整行点击 = 编辑，行尾只留删除；平台名降为次行文字（<span style="color:#C9D2DF">FlowUs · 子页面</span>），不再用灰底徽标。</div></div>
+          <div class="issue"><span class="num">C</span><div><b>删除就地换整行：</b>浅红底 + 「删除「自媒体文章」？」+ 删除 / 取消，行高不变，别的行一格不动。</div></div>
+          <div class="issue"><span class="num">D</span><div><b>编辑态有主语：</b>顶栏变成 ← 编辑「编码术语」，新增时是「新增目标」；返回是 28 的图标钮，不再占 148 宽。</div></div>
+          <div class="issue"><span class="num">E</span><div><b>表单分成三块：</b>基础 / 连接凭证 / 发送方式，各自浅底承载；发送方式从下拉换成两段直选，两个选项都看得见。</div></div>
+          <div class="issue"><span class="num">F</span><div><b>底部动作条固定：</b>测试连接在左（次要、浅底），保存贴右（主、实心）；测试结果就地显示成一个小状态点，不再把按钮顶下去。</div></div>
+        </div>
+      </div>
+
+      <div>
+        <h3>落地的数值</h3>
+        <table class="sp">
+          <tr><th>项</th><th>值</th></tr>
+          <tr><td>窗口</td><td>420 × 580</td></tr>
+          <tr><td>顶栏 / 底部动作条</td><td>44 / 56</td></tr>
+          <tr><td>内容内边距</td><td>16</td></tr>
+          <tr><td>目标行高 / 行距 / 圆角</td><td>44 / 6 / 8</td></tr>
+          <tr><td>图标</td><td>20（1.6 描边，中性）</td></tr>
+          <tr><td>名称 / 次行</td><td>13·600 / 11</td></tr>
+          <tr><td>当前发往状态行</td><td>36 高 · #EAF7EF</td></tr>
+          <tr><td>输入框</td><td>36 高 · 描边 #8A8A8A</td></tr>
+          <tr><td>分组块</td><td>#F9FBFA · 内距 12</td></tr>
+          <tr><td>顶栏按钮 / 表单按钮</td><td>28 · 32</td></tr>
+          <tr><td>分段控件</td><td>32 · 选中白底绿字</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div><h4>保留</h4><p>八条目标与名称原文、<b>正文打 @ 换目标</b>这一唯一入口、整行点击进编辑、删除必须二次确认、测试连接与保存两个动作分开、加载骨架。</p></div>
+    <div><h4>去掉</h4><p>行尾铅笔（与整卡重复）、灰底平台徽标（改次行文字）、四色图标块（改中性描边）、148px 定宽返回按钮、测试结果那一行把布局顶下去的提示。</p></div>
+    <div><h4>不加</h4><p>搜索框、拖拽排序、批量选择、层级目录 —— 八条目标以内用不到，加了就是把简单的东西做复杂。</p></div>
+  </div>
+</div>
+
+<script>
+const GLYPH = {
+  folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+  notion: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  flowus: '<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+  lark:   '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>'
+};
+const TYPE = { flowus:{glyph:'flowus',name:'FlowUs'}, notion:{glyph:'notion',name:'Notion'},
+               lark:{glyph:'lark',name:'飞书'}, local:{glyph:'folder',name:'本地文件夹'} };
+
+function svg(t, size, sw){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+         'stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round">'+GLYPH[t]+'</svg>';
+}
+function icoOld(t){ return '<span class="ico20 '+t+'">'+svg(TYPE[t].glyph,12,2)+'</span>'; }
+function icoNew(t){ return '<span class="line-ico">'+svg(TYPE[t].glyph,17,1.6)+'</span>'; }
+
+const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+const TRASH  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const EYE    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const CLOSE  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const CHEV   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>';
+
+const DATA = [
+  {n:'skill技能库',   t:'flowus', m:'子页面'},
+  {n:'编码术语',       t:'flowus', m:'子页面', cur:true},
+  {n:'自媒体文章',     t:'flowus', m:'追加'},
+  {n:'sensend开发',    t:'flowus', m:'子页面'},
+  {n:'桌面笔记',       t:'local',  m:'追加'},
+  {n:'我的摘录',       t:'local',  m:'追加'},
+  {n:'sensend操作说明',t:'lark',   m:'子页面'},
+  {n:'测试加入段落',   t:'notion', m:'追加'}
+];
+
+/* ── 01 现状列表 ── */
+(function(){
+  const w = document.getElementById('w1');
+  let h = '';
+  h += '<div class="tb"><span class="t">发送目标</span><div class="tb-r">'+
+       '<span class="sq32">＋</span><span class="sq28">'+CLOSE+'</span></div></div>';
+  h += '<div class="body"><div class="list-old">';
+  h += '<div class="dt-old">'+icoOld('flowus')+
+       '<div class="txt"><span class="name">编码术语</span>'+
+       '<span class="meta">当前目标<span class="badge">FlowUs</span><span>正文打 @ 可换</span></span></div></div>';
+  DATA.forEach((d,i)=>{
+    if (i===2){
+      h += '<div class="card-old"><div class="info">'+icoOld(d.t)+
+           '<div class="txt"><span class="n">'+d.n+'</span><div class="t2">'+
+           '<span class="badge">'+TYPE[d.t].name+'</span><span class="mtag">'+d.m+'</span></div></div></div>'+
+           '<div class="acts"><span class="cfm">确认删除</span><span class="cxl">取消</span>'+
+           '<span class="ibtn">'+PENCIL+'</span><span class="ibtn danger" style="opacity:.3">'+TRASH+'</span></div></div>';
+    } else {
+      h += '<div class="card-old"><div class="info">'+icoOld(d.t)+
+           '<div class="txt"><span class="n">'+d.n+'</span><div class="t2">'+
+           '<span class="badge">'+TYPE[d.t].name+'</span><span class="mtag">'+d.m+'</span></div></div></div>'+
+           '<div class="acts"><span class="ibtn">'+PENCIL+'</span><span class="ibtn danger">'+TRASH+'</span></div></div>';
+    }
+  });
+  h += '</div></div>';
+  h += '<div class="pin" style="left:300px;top:12px">1</div>';
+  h += '<div class="pin" style="left:250px;top:130px">2</div>';
+  h += '<div class="pin" style="left:170px;top:264px">3</div>';
+  w.innerHTML = h;
+})();
+
+/* ── 02 方案列表 ── */
+(function(){
+  const w = document.getElementById('w2');
+  let h = '';
+  h += '<div class="tb"><span class="t">发送目标</span><div class="tb-r">'+
+       '<span style="height:28px;padding:0 10px;border-radius:6px;border:1px solid rgba(27,127,75,.28);'+
+       'color:#1B7F4B;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px">'+
+       '<span style="font-size:14px;line-height:1">＋</span>新增目标</span>'+
+       '<span class="sq28">'+CLOSE+'</span></div></div>';
+  h += '<div class="body"><div class="list-new">';
+  h += '<div class="status">'+icoNew('flowus')+
+       '<span class="k">当前发往</span><span class="v">编码术语</span>'+
+       '<span class="hint">正文打 @ 换</span></div>';
+  DATA.forEach((d,i)=>{
+    if (i===2){
+      h += '<div class="row-cfm"><span class="q">删除「<b>自媒体文章</b>」？</span>'+
+           '<span class="go">删除</span><span class="no">取消</span></div>';
+    } else {
+      h += '<div class="row-new'+(i===1?' hover':'')+'">'+icoNew(d.t)+
+           '<span class="txt"><span class="n">'+d.n+'</span>'+
+           '<span class="m">'+TYPE[d.t].name+' · '+d.m+'</span></span>'+
+           '<span class="del">'+TRASH+'</span></div>';
+    }
+  });
+  h += '</div></div>';
+  w.innerHTML = h;
+})();
+
+/* ── 03 现状表单 ── */
+(function(){
+  const w = document.getElementById('w3');
+  let h = '';
+  h += '<div class="tb"><span class="t">发送目标</span><div class="tb-r">'+
+       '<span class="btn-wide">'+CHEV.replace('24 24','24 24').replace('<svg','<svg style="width:14px;height:14px"')+'返回</span>'+
+       '<span class="sq28">'+CLOSE+'</span></div></div>';
+  h += '<div class="body"><div class="form-old">';
+  h += '<div><div class="gtitle">基础信息</div>'+
+       '<div class="frow"><div class="flabel">名称</div><div class="fin">编码术语</div></div>'+
+       '<div class="frow"><div class="flabel">平台类型</div><div class="fin sel">FlowUs</div></div></div>';
+  h += '<div><div class="gtitle">连接凭证</div>'+
+       '<div class="frow"><div class="flabel">Access Token</div>'+
+       '<div class="fin mono" style="padding-right:36px">••••••••••••••••••••••••<span class="eye" style="position:absolute"></span></div></div>'+
+       '<div class="frow"><div class="flabel">Target ID</div>'+
+       '<div class="fin mono">6eee32ca-1f4b-4a5e-9c02-77b1d3a90a11</div></div></div>';
+  h += '<div><div class="gtitle">写入方式</div>'+
+       '<div class="frow"><div class="fin sel">创建子页面</div></div></div>';
+  h += '<div><div class="two"><span class="abtn test">测试连接</span><span class="abtn save">更新</span></div>'+
+       '<div class="tmsg">✓ 连接成功，可以保存了</div></div>';
+  h += '</div></div>';
+  h += '<div class="pin" style="left:250px;top:12px">4</div>';
+  h += '<div class="pin" style="left:352px;top:256px">5</div>';
+  h += '<div class="pin" style="left:150px;top:478px">6</div>';
+  w.innerHTML = h;
+})();
+
+/* ── 04 方案表单 ── */
+(function(){
+  const w = document.getElementById('w4');
+  let h = '';
+  h += '<div class="tb"><div class="tb-title-row"><span class="btn-back28">'+CHEV+'</span>'+
+       '<span class="t">编辑「编码术语」</span></div>'+
+       '<div class="tb-r"><span class="sq28">'+CLOSE+'</span></div></div>';
+  h += '<div class="body">';
+  h += '<div class="form-new">';
+  h += '<div class="grp"><div class="gt">基础</div>'+
+       '<div class="fld"><div class="lb">名称</div><div class="inp">编码术语</div></div>'+
+       '<div class="fld"><div class="lb">平台<span class="tip">建好后不可改</span></div>'+
+       '<div class="inp sel" style="color:#6B6B6B">FlowUs</div></div></div>';
+  h += '<div class="grp"><div class="gt">连接凭证</div>'+
+       '<div class="fld"><div class="lb">Access Token</div>'+
+       '<div class="inp mono">••••••••••••••••••••<span class="eye">'+EYE+'</span></div></div>'+
+       '<div class="fld"><div class="lb">Target ID</div>'+
+       '<div class="inp mono">6eee32ca-1f4b-4a5e-9c02-77b1d3a9</div></div></div>';
+  h += '<div class="grp"><div class="gt">发送方式</div>'+
+       '<div class="seg"><span class="on">创建子页面</span><span>追加到页面</span></div></div>';
+  h += '</div>';
+  h += '<div class="foot"><span class="test">测试连接</span>'+
+       '<span class="stat"><span class="dot"></span>已连接</span>'+
+       '<span class="save">保存</span></div>';
+  h += '</div>';
+  w.innerHTML = h;
+})();
+</script>
+</body>
+</html>

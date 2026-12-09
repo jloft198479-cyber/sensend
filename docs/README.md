@@ -29,6 +29,7 @@
 |---|---|---|
 | `AUTO-UPDATE-DESIGN.md` | 自动更新设计与真机升级闭环状态 | 改 updater / 发版前 |
 | `SEND-TARGET-REDESIGN.md` | 发送目标重设计（底栏降只读 + `@` 不落文档的方案与风险） | 改「发到哪」相关逻辑前 |
+| `CONFIG-WINDOW-UI.md` | 管理窗（发送目标）界面规范与实施计划（数值 token 表 / 删除清单 / 风险对策；设计稿见同目录 `design-config-window-20261209.html`） | 改管理窗界面时 |
 | `REVIEW-2026-11-22.md` | 全量排查结论（含「主人拍板不做」项） | 复审 / 排查前 |
 | `FLOATING-ORB-PLAN.md` | 悬浮球方案事实清单（**已暂缓，不排期**） | 重启该功能时 |
 | `CNB-GUIDE.md` | CNB 接入指针（正文已迁 9-CNB） | 发布到 CNB 时 |
