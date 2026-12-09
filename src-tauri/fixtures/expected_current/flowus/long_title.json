@@ -1,6 +1,6 @@
 [
   {
-    "data": {
+    "heading_1": {
       "background_color": "default",
       "rich_text": [
         {
@@ -26,7 +26,7 @@
     "type": "heading_1"
   },
   {
-    "data": {
+    "paragraph": {
       "background_color": "default",
       "rich_text": [
         {

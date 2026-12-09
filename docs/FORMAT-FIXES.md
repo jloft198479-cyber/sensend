@@ -101,6 +101,8 @@ Rust 端 IR 中间表示（src-tauri/src/adapters/ir.rs，唯一遍历点）
 - **修复位置**：[notion.rs](../src-tauri/src/adapters/notion.rs) 给 `map_list_item` 加 `depth` 参数（从 1 计），`depth < 2` 才允许继续嵌套，第 3 层起子项文本并入父项 rich_text（带层级前缀），内容不丢。
 - **测试**：`fix_p1_list_depth_capped_at_two`（notion.rs）。
 
+> **1.10～1.12 已由 v2 迁移废止（2026-12-09）**：这三条都是 v1 方言下的结论（载荷塞 `data`、嵌套必须拍平、表格必须两步建壳）。适配器已迁到官方 v2，`children` 是块级字段，嵌套列表、原生表格、表头按原生结构表达，拍平与两步建表代码已删除。现行规范见 `FLOWUS-V2-MIGRATION.md`，本节仅作历史留证。
+
 ### 1.10 出站：FlowUs 表格裸 table_row 直发被拒（P1，2026-11-16 真机验证）
 
 - **现象**：发往 FlowUs 的内容带表格时整个发送 400 失败（此前只做过本地快照测试，未真机验证）。

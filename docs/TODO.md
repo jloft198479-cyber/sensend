@@ -173,7 +173,7 @@
 
 | 项目 | 状态 |
 |------|------|
-| FlowUs 表格单元格多 rich_text 丢失（cells 应为二维：`row_cells.push(json!(rt))`，格内多段全保留、列数 = `table_width`） | ✅ 已修复 |
+| FlowUs 表格单元格多 rich_text 丢失（cells 应为二维：`row_cells.push(json!(rt))`，格内多段全保留、列数 = `table_width`） | ✅ 已修复（现行规范见 `FLOWUS-V2-MIGRATION.md`） |
 | Notion 代码块语言映射（`NOTION_LANG_MAP`，40 个别名、大小写不敏感、兜底纯文本） | ✅ 已修复 |
 | Notion 嵌套列表深度截断（上限 2 层，第 3 层起子项文本并入父项） | ✅ 已修复 |
 

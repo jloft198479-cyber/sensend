@@ -1,6 +1,6 @@
 [
   {
-    "data": {
+    "quote": {
       "background_color": "default",
       "rich_text": [
         {
@@ -26,7 +26,7 @@
     "type": "quote"
   },
   {
-    "data": {
+    "quote": {
       "background_color": "default",
       "rich_text": [
         {

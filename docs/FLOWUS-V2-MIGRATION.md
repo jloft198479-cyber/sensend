@@ -1,6 +1,6 @@
 # FlowUs 适配器迁 v2 — 方案
 
-> 状态：已过独立只读审核（2026-12-09），**未实施**｜代码影响：`flowus.rs`（主）+ `ir.rs`、`notion.rs`（各一处）
+> 状态：**已实施**（2026-12-09，分支 `feat/flowus-v2`），单测 125 项全绿；真机验收未做（见第十二节）｜代码影响：`flowus.rs`（主）+ `ir.rs`、`notion.rs`（各一处）
 > 本文件是 FlowUs 格式规范的**唯一真实源**：协议事实、载荷形状、平台限制、验收口径都在这里。
 > 机器可读规范快照：`docs/refs/flowus-v2-openapi.json`（本文件只引用，不复制 schema）。
 
@@ -228,6 +228,24 @@ F6 的壳是扁平的，现有 `body["message"]` 取值**是对的**（网上流
 - **最大风险**：端点与形状分两次上线 → 全篇空块。守卫是 `payload_never_contains_data_key` + `block_keys_are_type_plus_children` 两条遍历断言。
 - **表 >100 行**仍二次请求，行写入失败沿用现有文案（「已写入 N/M 行，请整块删除后重试」）。
 - **回滚**：单文件为主 + IR 新增字段（默认 `false`，向后兼容），`git revert` 单笔即可。
+
+## 十二、实施记录（2026-12-09）
+
+落地范围：第六节 14 项全部完成（含 SSOT 收口）。`cargo test` 125 项全绿（比迁移前 +11 项）。
+
+与方案的三处偏差，均为实现时暴露：
+
+| 偏差 | 原因 |
+|---|---|
+| `map_block` 的参数名 `block` → `ir_block` | 新增的出口函数叫 `block()`，参数同名会把它遮蔽，`block("code", …)` 直接编译不过 |
+| 删除 `default_annotations()` | 原本只被 `make_title_property` 使用，后者按方案删掉后它成了死代码。rich_text 的注解由 `make_rich_element` 逐段生成，不依赖它 |
+| 标题去重抽成 `drop_duplicate_heading()`、分隔线抽成 `divider()` | 这两段都藏在 `publish`/`append_blocks` 里（走 HTTP），不抽成纯函数就无法被单测覆盖；抽出来才落得了第七节那两条断言 |
+
+另：`append_table` 按方案收窄并改名 `append_large_table`，**仅在表格行数 >100 时**才被调用（≤100 行随所在批一次写入，全流程单请求）。
+
+golden 处理：`fixtures/expected_current/flowus/` 下 11 个基准用 `SENSEND_UPDATE_GOLDEN=1` 重生成，逐个目视核对过——嵌套列表进 `children`、表格为 `table` + `table_row.children` + `has_column_header`、`code.language` 原样、`to_do.checked` 保留，无 `data` 键。
+
+**未做 / 待办**：第八节第 2 段真机验收（追加模式 → 建页模式）尚未执行，需要往线上工作区写入；单测只证明载荷形状，不证明服务端接受。
 
 ## 附录：独立审核记录（2026-12-09，只读，未改代码）
 

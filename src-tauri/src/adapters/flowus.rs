@@ -2,7 +2,13 @@ use super::{markdown, resolve_target_id, PlatformAdapter, PlatformInstance, Publ
 use async_trait::async_trait;
 use serde_json::{json, Value};
 
-const API_BASE: &str = "https://api.flowus.cn/v1";
+/// 官方 v2 端点。载荷形状必须与之一致：块内容直接挂在 `type` 命名的键下，
+/// `children` 是块级字段。数据塞在 `data` 里会被静默忽略（200 + 空块）。
+/// 依据见 docs/FLOWUS-V2-MIGRATION.md。
+const API_BASE: &str = "https://api.flowus.cn/v2";
+
+/// children 单次上限（F9：平台行为说明为 100，openapi 未写 maxItems，按保守值用）
+const MAX_CHILDREN: usize = 100;
 
 pub struct FlowUsAdapter;
 
@@ -71,8 +77,19 @@ impl FlowUsAdapter {
             
             if !status.is_success() {
                 let default_msg = format!("HTTP 错误 ({})", status);
+                // v2 错误壳是扁平的 {object,status,code,message,details}（见方案 F6）
                 let msg = body.get("message").and_then(|m| m.as_str())
+                    .or_else(|| body.get("code").and_then(|c| c.as_str()))
                     .unwrap_or(&default_msg);
+                // 字段级原因只进日志：用户看概要，排查时靠日志定位到具体字段
+                if let Some(path) = body.get("details")
+                    .and_then(|d| d.as_array())
+                    .and_then(|a| a.first())
+                    .and_then(|d| d.get("path"))
+                    .and_then(|p| p.as_str())
+                {
+                    log::warn!("[FlowUs] 字段校验失败: {}", path);
+                }
                 // 状态码必须始终入串：resolve_target 的 404 降级判定依赖 contains("404")，
                 // 平台自定义 message（可能是中文）不能顶掉它（对齐 notion.rs 同款约定）
                 return Err(format!("FlowUs API (HTTP {}): {}", status.as_str(), msg));
@@ -80,32 +97,6 @@ impl FlowUsAdapter {
             
             return Ok(body);
         }
-    }
-
-    // ── FlowUs 标准注解 ──
-    fn default_annotations() -> Value {
-        json!({
-            "bold": false,
-            "italic": false,
-            "strikethrough": false,
-            "underline": false,
-            "code": false,
-            "color": "default"
-        })
-    }
-
-    /// 生成 title property
-    fn make_title_property(&self, title: &str) -> Value {
-        json!({
-            "title": {
-                "type": "title",
-                "title": [{
-                    "type": "text",
-                    "text": { "content": title, "link": null },
-                    "annotations": Self::default_annotations()
-                }]
-            }
-        })
     }
 
     // ── TipTap JSON → FlowUs Blocks 转换 ──
@@ -117,19 +108,17 @@ impl FlowUsAdapter {
             .flat_map(|b| self.map_block(b))
             .collect();
         if blocks.is_empty() {
-            return vec![json!({
-                "type": "paragraph",
-                "data": { "rich_text": [{"type":"text","text":{"content":"","link":null}}] }
-            })];
+            // 空笔记不能发出零块请求（v2 要求 children 至少 1 个）
+            return vec![self.text_block("paragraph", &[])];
         }
         blocks
     }
 
     /// IR 块 → FlowUs block(s)
-    fn map_block(&self, block: &super::ir::Block) -> Vec<Value> {
+    fn map_block(&self, ir_block: &super::ir::Block) -> Vec<Value> {
         use super::ir::Block;
         let mut out = Vec::new();
-        match block {
+        match ir_block {
             Block::Paragraph(inlines) => {
                 out.push(self.text_block("paragraph", inlines));
             }
@@ -143,19 +132,19 @@ impl FlowUsAdapter {
             }
             Block::List { kind, items } => {
                 for item in items {
-                    out.extend(self.map_list_item(*kind, item));
+                    out.push(self.map_list_item(*kind, item));
                 }
             }
             Block::CodeBlock { language, code } => {
-                let lang = if language.is_empty() { "plain text" } else { language.as_str() };
-                out.push(json!({
-                    "type": "code",
-                    "data": {
-                        // [M-08] 单个 rich_text content 有长度上限，整段代码塞一个元素里会被拒收
-                        "rich_text": split_plain_rich(code),
-                        "language": lang
-                    }
-                }));
+                let mut content = serde_json::Map::new();
+                // [M-08] 单个 rich_text content 有长度上限，整段代码塞一个元素里会被拒收
+                content.insert("rich_text".into(), json!(split_plain_rich(code)));
+                // [M-08] 语言是自由字符串，服务端不归一化：用户写什么传什么；
+                // 空串不传该键，交给平台默认（不自己编 "plain text" 这种值）
+                if !language.is_empty() {
+                    content.insert("language".into(), json!(language));
+                }
+                out.push(block("code", Value::Object(content), Vec::new()));
             }
             Block::BlockQuote(paras) => {
                 for para in paras {
@@ -164,39 +153,29 @@ impl FlowUsAdapter {
             }
             Block::Table(table) => {
                 let col_count = table.rows.iter().map(|r| r.len()).max().unwrap_or(1).max(1);
-                // FlowUs v1 不接受裸 table_row（真机实测 400），必须先建 table 壳再把行挂壳下。
-                // 行随 table 块的顶层 children 携带，append_children 负责拆成两步请求
-                //（结构对齐 notion.rs 官方表格壳；table_width 以外的字段 v1 会静默忽略，不冗余传）
                 let mut rows: Vec<Value> = Vec::new();
                 for row in &table.rows {
                     let mut row_cells: Vec<Value> = Vec::new();
                     for cell in row {
                         // [M-09] `cells` 是二维数组：外层每项是一列，每列本身是一个
-                        // rich_text 数组，列数必须等于 table_width（见 FlowUs 操作手册
-                        // 「表格」一节，与 notion.rs 同构）。原代码 `extend(rt)` 把每格的
-                        // 多个样式段摊成了多个「列位」——一格两段就占两列，后面整体右移。
-                        let rt = map_rich_text(cell);
-                        row_cells.push(json!(rt));
+                        // rich_text 数组，列数必须等于 table_width。原代码 `extend(rt)`
+                        // 把每格的多个样式段摊成了多个「列位」——一格两段就占两列。
+                        row_cells.push(json!(map_rich_text(cell)));
                     }
                     while row_cells.len() < col_count {
                         row_cells.push(empty_cell());
                     }
-                    rows.push(json!({
-                        "type": "table_row",
-                        "data": { "cells": row_cells }
-                    }));
+                    rows.push(block("table_row", json!({ "cells": row_cells }), Vec::new()));
                 }
-                out.push(json!({
-                    "type": "table",
-                    "data": { "table_width": col_count },
-                    "children": rows
-                }));
+                // 行随 table 块一次性交出去（≤100 行）；超过 100 行由 append_children 分片补挂
+                let content = json!({
+                    "table_width": col_count,
+                    "has_column_header": table.has_header,
+                });
+                out.push(block("table", content, rows));
             }
             Block::HorizontalRule => {
-                out.push(json!({
-                    "type": "divider",
-                    "data": {}
-                }));
+                out.push(divider());
             }
         }
         out
@@ -206,22 +185,23 @@ impl FlowUsAdapter {
     fn text_block(&self, block_type: &str, inlines: &[super::ir::Inline]) -> Value {
         let mut rt = map_rich_text(inlines);
         if rt.is_empty() {
-            rt.push(json!({"type":"text","text":{"content":"","link":null}}));
+            rt.push(make_rich_element("", &[]));
         }
-        json!({
-            "type": block_type,
-            "data": {
+        block(
+            block_type,
+            json!({
                 "rich_text": rt,
                 "text_color": "default",
                 "background_color": "default"
-            }
-        })
+            }),
+            Vec::new(),
+        )
     }
 
-    /// 列表项 → FlowUs block(s)（嵌套子列表拍平为同级块）。
-    /// 2026-11-16 真机验证：FlowUs v1 会静默丢弃 data.children，嵌套子项整段消失（内容丢失）；
+    /// 列表项 → 单个 block（嵌套子列表进自己的 `children`，保持 kind）。
+    /// v2 的 `children` 是块级字段，嵌套是真嵌套，不再拍平。
     /// 类型名必须用 `to_do`（`todo` 会被降级成 paragraph，勾选态丢失）
-    fn map_list_item(&self, kind: super::ir::ListKind, item: &super::ir::ListItem) -> Vec<Value> {
+    fn map_list_item(&self, kind: super::ir::ListKind, item: &super::ir::ListItem) -> Value {
         let block_type = match kind {
             super::ir::ListKind::Bullet => "bulleted_list_item",
             super::ir::ListKind::Ordered => "numbered_list_item",
@@ -234,31 +214,27 @@ impl FlowUsAdapter {
             rt.extend(map_rich_text(para));
         }
         if rt.is_empty() {
-            rt.push(json!({"type":"text","text":{"content":"","link":null}}));
+            rt.push(make_rich_element("", &[]));
         }
 
-        let mut data = serde_json::Map::new();
-        data.insert("rich_text".into(), json!(rt));
+        let mut content = serde_json::Map::new();
+        content.insert("rich_text".into(), json!(rt));
         if kind == super::ir::ListKind::Task {
-            data.insert("checked".into(), json!(item.checked.unwrap_or(false)));
+            content.insert("checked".into(), json!(item.checked.unwrap_or(false)));
         }
-        data.insert("text_color".into(), json!("default"));
-        data.insert("background_color".into(), json!("default"));
+        content.insert("text_color".into(), json!("default"));
+        content.insert("background_color".into(), json!("default"));
 
-        let mut out = vec![json!({
-            "type": block_type,
-            "data": Value::Object(data)
-        })];
-
-        // 子列表拍平：父项在前，子项按原顺序紧随其后（递归处理任意深度）
+        let mut children = Vec::new();
         for child in &item.children {
             if let super::ir::Block::List { items: sub_items, kind: sub_kind } = child {
                 for it in sub_items {
-                    out.extend(self.map_list_item(*sub_kind, it));
+                    children.push(self.map_list_item(*sub_kind, it));
                 }
             }
         }
-        out
+
+        block(block_type, Value::Object(content), children)
     }
 
     // ── 目标类型判断 ──
@@ -319,10 +295,7 @@ impl FlowUsAdapter {
             json!({ "page_id": parent_id })
         };
 
-        let body = json!({
-            "parent": parent,
-            "properties": self.make_title_property(title)
-        });
+        let body = page_body(parent, title);
 
         let result = self.request("POST", "/pages", token, Some(body)).await?;
         
@@ -338,16 +311,15 @@ impl FlowUsAdapter {
         Ok((page_id, page_url))
     }
 
-    /// 追加内容块到页面。
-    /// 表格块特殊处理：FlowUs v1 不接受裸 table_row，table 块先单独建壳，
-    /// 再把行追加到壳下（两步请求，真机验证过的唯一可行路径）。
+    /// 追加内容块到页面（每批 ≤100 个顶层块）。
+    /// 唯一例外：行数 >100 的表格，v2 规定 children 单次 ≤100，必须拆成
+    /// 「带前 100 行建表 → 取回 table id → 其余行按 100/批挂表下」。
     async fn append_children(
         &self,
         token: &str,
         page_id: &str,
         blocks: Vec<Value>,
     ) -> Result<(), String> {
-        // 普通块攒批（每批最多 100 个），表格块两步走
         let total = blocks.len();
         let mut written = 0usize;
         // [M-11] 半途失败要交代进度：平台上已经写进去的块不会自己消失，
@@ -361,20 +333,27 @@ impl FlowUsAdapter {
 
         let mut batch: Vec<Value> = Vec::new();
         for block in blocks {
-            if block.get("type").and_then(|t| t.as_str()) == Some("table") {
+            let row_count = block.get("children")
+                .and_then(|c| c.as_array())
+                .map(|a| a.len())
+                .unwrap_or(0);
+            let oversized_table = block.get("type").and_then(|t| t.as_str()) == Some("table")
+                && row_count > MAX_CHILDREN;
+
+            if oversized_table {
                 let n = batch.len();
                 self.flush_batch(token, page_id, &mut batch)
                     .await
                     .map_err(|e| progress(&e, written))?;
                 written += n;
-                match self.append_table(token, page_id, block).await {
+                match self.append_large_table(token, page_id, block).await {
                     Ok(()) => written += 1,
-                    // 表格可能已建壳（n=1）或完全没建（n=0），按实际数字报，别少报
+                    // 表格可能已建表（1）或完全没建（0），按实际数字报，别少报
                     Err((n, e)) => return Err(progress(&e, written + n)),
                 }
             } else {
                 batch.push(block);
-                if batch.len() >= 100 {
+                if batch.len() >= MAX_CHILDREN {
                     let n = batch.len();
                     self.flush_batch(token, page_id, &mut batch)
                         .await
@@ -410,11 +389,10 @@ impl FlowUsAdapter {
         Ok(())
     }
 
-    /// 表格两步走：先建 table 壳（剥离顶层 children），再按 100/批把行挂到壳下
-    /// 建表格：先建壳、再把行挂壳下。
-    /// 失败时返回 (已落地的表格块数, 错误)：建壳失败 = 0，行失败 = 1（壳已存在），
+    /// 超长表格：前 100 行随表块一起写入，其余按 100/批挂到 table 下。
+    /// 失败时返回 (已落地的表格块数, 错误)：建表失败 = 0，行失败 = 1（表已存在），
     /// 供调用方拼出准确的整体进度——报少了用户会残留半张表。
-    async fn append_table(
+    async fn append_large_table(
         &self,
         token: &str,
         page_id: &str,
@@ -424,9 +402,11 @@ impl FlowUsAdapter {
             Some(Value::Array(rows)) => rows.clone(),
             _ => Vec::new(),
         };
-        let mut table = table_block.clone();
+        let (head, rest) = rows.split_at(rows.len().min(MAX_CHILDREN));
+
+        let mut table = table_block;
         if let Some(obj) = table.as_object_mut() {
-            obj.remove("children");
+            obj.insert("children".into(), Value::Array(head.to_vec()));
         }
         let body = json!({ "children": [table] });
         let res = self.request(
@@ -442,9 +422,10 @@ impl FlowUsAdapter {
             .and_then(|id| id.as_str())
             .ok_or((1usize, "创建表格失败：未返回表格块 ID".to_string()))?
             .to_string();
+
         let total_rows = rows.len();
-        let mut written_rows = 0usize;
-        for chunk in rows.chunks(100) {
+        let mut written_rows = head.len();
+        for chunk in rest.chunks(MAX_CHILDREN) {
             let body = json!({ "children": chunk });
             self.request(
                 "PATCH",
@@ -454,8 +435,8 @@ impl FlowUsAdapter {
             )
             .await
             .map_err(|e| {
-                // 表格是「壳 + 行」两步写的：壳已经建出来了，光删 1 个块不够，
-                // 必须把整张表删掉，否则重试会多出一张半成品表
+                // 表已经建出来了，光删 1 个块不够，必须把整张表删掉，
+                // 否则重试会多出一张半成品表
                 (
                     1usize,
                     format!(
@@ -516,26 +497,9 @@ impl PlatformAdapter for FlowUsAdapter {
         
         // 转换内容为 blocks
         let mut blocks = self.tiptap_to_blocks(content);
-        
-        // 如果第一个 block 是 heading 且文本与 title 相同，跳过
-        if let Some(first) = blocks.first() {
-            let is_heading = first.get("type")
-                .and_then(|t| t.as_str())
-                .map(|t| t.starts_with("heading_"))
-                .unwrap_or(false);
-            if is_heading {
-                let first_text = first.get("data")
-                    .and_then(|d| d.get("rich_text"))
-                    .and_then(|rt| rt.as_array())
-                    .map(|arr| arr.iter()
-                        .filter_map(|t| t.get("text").and_then(|t| t.get("content")).and_then(|c| c.as_str()))
-                        .collect::<String>())
-                    .unwrap_or_default();
-                if first_text == title {
-                    blocks.remove(0);
-                }
-            }
-        }
+
+        // 标题已由建页写入：正文首个 heading 与标题重复时删掉
+        drop_duplicate_heading(&mut blocks, &title);
         
         // 追加内容到新页面
         if !blocks.is_empty() {
@@ -566,11 +530,8 @@ impl PlatformAdapter for FlowUsAdapter {
         // 构建追加 blocks：分隔线 + 正文
         let mut children: Vec<Value> = Vec::new();
 
-        // 分隔线
-        children.push(json!({
-            "type": "divider",
-            "data": {}
-        }));
+        // 分隔线：本次追加与上文的分界
+        children.push(divider());
 
         // 正文
         children.extend(self.tiptap_to_blocks(content));
@@ -585,6 +546,54 @@ impl PlatformAdapter for FlowUsAdapter {
             message: "追加成功".into(),
             url: Some(format!("https://flowus.cn/docs/{}", target_id)),
         })
+    }
+}
+
+/// 唯一块出口：按 v2 `BlockInput` 形状拼装 —— `{type, <type>: 内容, children?}`。
+///
+/// 全文件只允许经此生成块。`children` 是块级字段，塞进别处（历史上的 `data`）
+/// 会被服务端静默忽略，线上表现为 200 + 空块。`children` 为空时不带该键。
+fn block(kind: &str, content: Value, children: Vec<Value>) -> Value {
+    let mut obj = serde_json::Map::new();
+    obj.insert("type".into(), json!(kind));
+    obj.insert(kind.into(), content);
+    if !children.is_empty() {
+        obj.insert("children".into(), Value::Array(children));
+    }
+    Value::Object(obj)
+}
+
+/// 分割线块
+fn divider() -> Value {
+    block("divider", json!({}), Vec::new())
+}
+
+/// 建页请求体：顶层 `title`（RichTextInput[]）。
+/// 页面的 `properties.title` 与数据库行的标题属性由服务端按父级自动对应，
+/// 不用 `properties` 手拼——多维表标题列未必叫 title，按名字拼会被拒。
+fn page_body(parent: Value, title: &str) -> Value {
+    json!({
+        "parent": parent,
+        "title": [make_rich_element(title, &[])]
+    })
+}
+
+/// 首个块是 heading 且文本等于标题时删除（标题已写入页面标题，正文再来一遍是重复）
+fn drop_duplicate_heading(blocks: &mut Vec<Value>, title: &str) {
+    let Some(first) = blocks.first() else { return };
+    let Some(kind) = first.get("type").and_then(|t| t.as_str()) else { return };
+    if !kind.starts_with("heading_") {
+        return;
+    }
+    let text: String = first.get(kind)
+        .and_then(|c| c.get("rich_text"))
+        .and_then(|rt| rt.as_array())
+        .map(|arr| arr.iter()
+            .filter_map(|t| t.get("text").and_then(|t| t.get("content")).and_then(|c| c.as_str()))
+            .collect())
+        .unwrap_or_default();
+    if text == title {
+        blocks.remove(0);
     }
 }
 
@@ -710,46 +719,146 @@ mod tests {
     fn fix1_hardbreak_becomes_newline() {
         let fixture = test_helpers::load_fixture("hardbreak");
         let blocks = convert(&fixture);
-        let rich = blocks[0]["data"]["rich_text"].as_array().unwrap();
+        let rich = blocks[0]["paragraph"]["rich_text"].as_array().unwrap();
         let content: String = rich.iter()
             .filter_map(|t| t["text"]["content"].as_str())
             .collect();
         assert_eq!(content, "第一行\n第二行\n第三行");
     }
 
-    // 2026-11-16 真机验证：FlowUs v1 静默丢弃 data.children，嵌套子项整段消失（内容丢失）。
-    // 旧断言"子列表进 children"断言的正是内容丢失根因，已改写为拍平断言。
     #[test]
-    fn fix2_nested_list_flattened_no_content_loss() {
+    fn nested_list_kept_in_children() {
         let fixture = test_helpers::load_fixture("nested_list");
         let blocks = convert(&fixture);
-        let texts: Vec<String> = blocks.iter()
-            .filter(|b| b["type"] == "bulleted_list_item")
-            .map(|b| b["data"]["rich_text"].as_array().unwrap().iter()
-                .filter_map(|t| t["text"]["content"].as_str()).collect::<String>())
-            .collect();
-        assert_eq!(texts, vec!["顶层项 1", "子项 1.1", "子项 1.2", "顶层项 2"],
-            "父项+子项应按原顺序全部拍平为同级块，内容不丢: {:?}", texts);
-        for b in &blocks {
-            assert!(b["data"].get("children").is_none(),
-                "任何列表项不得携带 data.children（FlowUs v1 会静默丢弃整段子树）");
+        assert_eq!(blocks.len(), 2, "两个顶层项 = 两个顶层块: {:?}", blocks);
+        let children = blocks[0]["children"].as_array()
+            .expect("父项的子列表必须进 children（v2 块级字段）");
+        assert_eq!(children.len(), 2, "两条子项: {:?}", children);
+        for c in children {
+            assert_eq!(c["type"], "bulleted_list_item", "子项保持原列表类型（不串型）");
         }
+        assert_eq!(
+            children[0]["bulleted_list_item"]["rich_text"][0]["text"]["content"],
+            json!("子项 1.1")
+        );
+        assert!(blocks[1].get("children").is_none(), "无子项的顶层项不带 children 键");
+    }
+
+    #[test]
+    fn nested_list_three_levels_kept() {
+        // 三层逐层挂在 children 上，不再拍平成同级
+        let doc = json!({"type":"doc","content":[{"type":"bulletList","content":[
+            {"type":"listItem","content":[
+                {"type":"paragraph","content":[{"type":"text","text":"L1"}]},
+                {"type":"bulletList","content":[
+                    {"type":"listItem","content":[
+                        {"type":"paragraph","content":[{"type":"text","text":"L2"}]},
+                        {"type":"bulletList","content":[
+                            {"type":"listItem","content":[
+                                {"type":"paragraph","content":[{"type":"text","text":"L3"}]}
+                            ]}
+                        ]}
+                    ]}
+                ]}
+            ]}
+        ]}]});
+        let blocks = convert(&doc);
+        let l2 = &blocks[0]["children"][0];
+        assert_eq!(l2["bulleted_list_item"]["rich_text"][0]["text"]["content"], json!("L2"));
+        let l3 = &l2["children"][0];
+        assert_eq!(l3["bulleted_list_item"]["rich_text"][0]["text"]["content"], json!("L3"));
+        assert!(l3.get("children").is_none());
     }
 
     #[test]
     fn fix5_table_cell_keeps_annotations() {
         let fixture = test_helpers::load_fixture("table_with_inline");
         let blocks = convert(&fixture);
-        assert_eq!(blocks[0]["type"], "table", "表格必须包 table 壳（裸 table_row 会被 v1 拒 400）");
+        assert_eq!(blocks[0]["type"], "table");
         // cells 是二维数组：cells[行] → [列] → rich_text 数组 → 段
-        let cell = &blocks[0]["children"][0]["data"]["cells"][0][0];
+        let cell = &blocks[0]["children"][0]["table_row"]["cells"][0][0];
         assert_eq!(cell["annotations"]["bold"], json!(true), "表头第一格粗体应保留");
+    }
+
+    #[test]
+    fn table_single_payload_with_header() {
+        let blocks = convert(&test_helpers::load_fixture("table_header"));
+        assert_eq!(blocks.len(), 1, "行数 ≤100 的表格随所在批一次写入，不额外产生块: {:?}", blocks);
+        let t = &blocks[0];
+        assert_eq!(t["type"], "table");
+        assert_eq!(t["table"]["table_width"], json!(2), "列数 = 各行最大格数");
+        assert_eq!(t["table"]["has_column_header"], json!(true), "首行是 tableHeader 必须传 true");
+        let rows = t["children"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        for r in rows {
+            assert_eq!(r["type"], "table_row");
+            assert_eq!(r["table_row"]["cells"].as_array().unwrap().len(), 2, "每行补齐到 table_width");
+        }
+    }
+
+    #[test]
+    fn code_language_passthrough() {
+        let blocks = convert(&json!({"type":"doc","content":[
+            {"type":"codeBlock","attrs":{"language":"rs"},"content":[{"type":"text","text":"fn main() {}"}]}
+        ]}));
+        assert_eq!(blocks[0]["code"]["language"], json!("rs"), "语言原样传，不映射");
+
+        let blocks = convert(&json!({"type":"doc","content":[
+            {"type":"codeBlock","attrs":{"language":""},"content":[{"type":"text","text":"x"}]}
+        ]}));
+        assert!(blocks[0]["code"].get("language").is_none(),
+            "空语言不传该键，交给平台默认: {:?}", blocks[0]);
+    }
+
+    #[test]
+    fn create_page_body_uses_top_level_title() {
+        for parent in [json!({"page_id":"p1"}), json!({"database_id":"d1"})] {
+            let body = page_body(parent.clone(), "标题");
+            assert!(body.get("properties").is_none(),
+                "不拼 properties：多维表标题列未必叫 title，按名字拼会被拒: {}", body);
+            let title = body["title"].as_array().expect("顶层 title 必须是 RichTextInput[]");
+            assert_eq!(title[0]["text"]["content"], json!("标题"));
+            assert_eq!(body["parent"], parent);
+        }
+    }
+
+    #[test]
+    fn title_dedup_reads_type_content() {
+        let heading = json!({"type":"heading_1","heading_1":{"rich_text":[
+            {"type":"text","text":{"content":"标题","link":null}}
+        ]}});
+        let mut blocks = vec![heading.clone(), json!({"type":"paragraph","paragraph":{"rich_text":[]}})];
+        drop_duplicate_heading(&mut blocks, "标题");
+        assert_eq!(blocks.len(), 1, "首个 heading 与标题重复应被移除");
+        assert_eq!(blocks[0]["type"], "paragraph");
+
+        let mut blocks = vec![heading];
+        drop_duplicate_heading(&mut blocks, "别的标题");
+        assert_eq!(blocks.len(), 1, "标题不同则保留 heading");
+    }
+
+    #[test]
+    fn empty_doc_fallback_v2_shape() {
+        let blocks = convert(&json!({"type":"doc","content":[{"type":"paragraph"}]}));
+        assert_eq!(blocks.len(), 1, "空笔记也要发 1 个块（v2 要求 children 至少 1 个）");
+        assert_eq!(blocks[0]["type"], "paragraph");
+        assert!(blocks[0]["paragraph"]["rich_text"].as_array().is_some());
+        assert!(blocks[0].get("data").is_none());
+    }
+
+    #[test]
+    fn append_divider_v2_shape() {
+        let d = divider();
+        assert_eq!(d["type"], "divider");
+        assert_eq!(d["divider"], json!({}));
+        assert!(d.get("data").is_none());
+        assert!(d.get("children").is_none());
     }
 
     #[test]
     fn fix_p1_table_cell_keeps_all_rich_text_segments() {
         // 混合样式单元格（粗体+普通）应输出多段 rich_text，不再只取 rt[0]
-        let doc = serde_json::json!({
+        let doc = json!({
             "type": "doc",
             "content": [{
                 "type": "table",
@@ -772,7 +881,7 @@ mod tests {
         });
         let blocks = convert(&doc);
         assert_eq!(blocks[0]["type"], "table");
-        let cells = blocks[0]["children"][0]["data"]["cells"].as_array().unwrap();
+        let cells = blocks[0]["children"][0]["table_row"]["cells"].as_array().unwrap();
         // [M-09] cells 是二维数组（一格 = 一个 rich_text 数组）：
         // 1 列表格 = 1 项，且这一项里保留格内的全部样式段（粗体 + 普通 = 2 段）。
         // 原断言写的是 cells.len()==2，等于把「段数当列数」的错误结构固化成了期望行为。
@@ -791,7 +900,7 @@ mod tests {
     fn table_col_count_matches_columns_not_segment_count() {
         // 2 行 × 2 列，每格都含两段样式：cells 长度必须恒等于列数（2），
         // 而不是段数（4）——否则后续每列都会错位
-        let doc = serde_json::json!({
+        let doc = json!({
             "type": "doc",
             "content": [{
                 "type": "table",
@@ -821,7 +930,7 @@ mod tests {
         let blocks = convert(&doc);
         let table_rows = blocks[0]["children"].as_array().unwrap();
         for (i, row) in table_rows.iter().enumerate() {
-            let cells = row["data"]["cells"].as_array().unwrap();
+            let cells = row["table_row"]["cells"].as_array().unwrap();
             // 列数恒等于 2（不是段数 4），这是 table_width 的唯一依据
             assert_eq!(cells.len(), 2, "第 {} 行应恰好 2 个 cell: {:?}", i, cells);
             for (j, cell) in cells.iter().enumerate() {
@@ -831,9 +940,64 @@ mod tests {
                 );
             }
         }
-        assert_eq!(table_rows[0]["data"]["cells"][0][0]["text"]["content"], json!("A1"));
-        assert_eq!(table_rows[0]["data"]["cells"][0][1]["text"]["content"], json!("-补"));
-        assert_eq!(table_rows[0]["data"]["cells"][1][0]["text"]["content"], json!("B1"));
-        assert_eq!(table_rows[0]["data"]["cells"][1][1]["text"]["content"], json!("-补"));
+        assert_eq!(table_rows[0]["table_row"]["cells"][0][0]["text"]["content"], json!("A1"));
+        assert_eq!(table_rows[0]["table_row"]["cells"][0][1]["text"]["content"], json!("-补"));
+        assert_eq!(table_rows[0]["table_row"]["cells"][1][0]["text"]["content"], json!("B1"));
+        assert_eq!(table_rows[0]["table_row"]["cells"][1][1]["text"]["content"], json!("-补"));
+    }
+
+    // ── 形状守卫：一处漏改就丢一类内容，靠遍历断言而不是逐个用例兜 ──
+
+    /// 全部 fixture（覆盖每种块类型）
+    const ALL_FIXTURES: [&str; 12] = [
+        "simple_paragraph", "headings", "nested_list", "table_with_inline", "table_header",
+        "hardbreak", "tasklist", "codeblock", "blockquote", "long_title", "underline_link",
+        "combined",
+    ];
+
+    fn assert_no_data_key(v: &Value) {
+        match v {
+            Value::Object(map) => {
+                assert!(!map.contains_key("data"),
+                    "载荷里不允许出现 data 键（v1 方言，v2 会静默丢弃）: {:?}", v);
+                for child in map.values() {
+                    assert_no_data_key(child);
+                }
+            }
+            Value::Array(arr) => arr.iter().for_each(assert_no_data_key),
+            _ => {}
+        }
+    }
+
+    fn assert_block_shape(v: &Value) {
+        let obj = v.as_object().unwrap_or_else(|| panic!("块必须是对象: {:?}", v));
+        let kind = obj.get("type").and_then(|t| t.as_str()).expect("块必须有 type");
+        for key in obj.keys() {
+            assert!(
+                key == "type" || key == kind || key == "children",
+                "块 {} 只能有 type/{} /children 三个键，多出 {}: {:?}", kind, kind, key, v
+            );
+        }
+        if let Some(children) = obj.get("children").and_then(|c| c.as_array()) {
+            children.iter().for_each(assert_block_shape);
+        }
+    }
+
+    #[test]
+    fn payload_never_contains_data_key() {
+        for name in ALL_FIXTURES {
+            for b in convert(&test_helpers::load_fixture(name)) {
+                assert_no_data_key(&b);
+            }
+        }
+    }
+
+    #[test]
+    fn block_keys_are_type_plus_children() {
+        for name in ALL_FIXTURES {
+            for b in convert(&test_helpers::load_fixture(name)) {
+                assert_block_shape(&b);
+            }
+        }
     }
 }

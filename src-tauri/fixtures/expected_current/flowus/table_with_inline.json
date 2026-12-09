@@ -2,7 +2,7 @@
   {
     "children": [
       {
-        "data": {
+        "table_row": {
           "cells": [
             [
               {
@@ -47,7 +47,7 @@
         "type": "table_row"
       },
       {
-        "data": {
+        "table_row": {
           "cells": [
             [
               {
@@ -92,7 +92,8 @@
         "type": "table_row"
       }
     ],
-    "data": {
+    "table": {
+      "has_column_header": false,
       "table_width": 2
     },
     "type": "table"
