@@ -29,6 +29,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Ref } from 'vue'
 import type { PlatformInstance, PlatformTypeInfo } from '../types/platform'
 import { toInstanceItem } from '../types/platform'
+import { cssPx } from '../styles/cssToken'
 import MentionList from '../components/MentionList.vue'
 import { SentMarkExtension, markSent } from './useSentMark'
 
@@ -288,19 +289,17 @@ export function useSensendEditor(
 
                 const windowH = window.innerHeight
                 const rect = props.clientRect()
-                // 几何值全部读取设计 token（单一来源 styles/base.css），此处不写字面量
-                const rootStyle = getComputedStyle(document.documentElement)
-                const token = (name: string, fallback: number) => {
-                  const n = parseFloat(rootStyle.getPropertyValue(name))
-                  return Number.isFinite(n) ? n : fallback
-                }
-                const edgeGap = token('--list-edge-gap', 12)
+                // 几何值全部读取设计 token（单一来源 styles/base.css），此处不写字面量；
+                // 兜底值必须与 base.css 的真值一致，否则等于只在异常时算错的暗坑
+                const edgeGap = cssPx('--list-edge-gap', 12)
                 // 实例列表行高（34）单列一个 token：命令类菜单仍 28，限高必须跟实例列表走，
                 // 否则按 28 算会在 34 行高的列表上切掉半行末行
-                const rowH = token('--menu-row-h-lg', 34)
-                const padY = token('--menu-pad-y', 6) * 2
-                const maxRows = token('--mention-max-rows', 8)
-                const flipMin = token('--mention-flip-min', 80)
+                const rowH = cssPx('--menu-row-h-lg', 34)
+                const padY = cssPx('--menu-pad-y', 8) * 2
+                const maxRows = cssPx('--mention-max-rows', 8)
+                const flipMin = cssPx('--mention-flip-min', 80)
+                const popGap = cssPx('--space-4', 4)
+                const edgePad = cssPx('--space-8', 8)
 
                 // [窄窗] 不再预留底栏高度：420 宽的初始窗口里，减掉标题栏和 46 的底栏后
                 // 底部只剩几十像素，列表被压成一两条。弹层层级高于底栏，遮住它本就是常规做法
@@ -324,12 +323,12 @@ export function useSensendEditor(
                   trigger: 'manual',
                   placement: isFlipped ? 'top-start' : 'bottom-start',
                   arrow: false,
-                  offset: [0, 4],
+                  offset: [0, popGap],
                   // [窄窗] 光标靠近右边缘时，320 宽的列表会伸出窗口被裁掉（窄窗里等于"啥也看不见"）。
                   // 只在横向做位移（mainAxis 不参与，纵向高度由上面按行算好，别让 popper 再动一次）
                   popperOptions: {
                     modifiers: [
-                      { name: 'preventOverflow', options: { altAxis: true, mainAxis: false, padding: 8 } },
+                      { name: 'preventOverflow', options: { altAxis: true, mainAxis: false, padding: edgePad } },
                     ],
                   },
                 })

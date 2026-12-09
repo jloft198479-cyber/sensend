@@ -2,6 +2,7 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import type { InstanceItem } from '../types/platform'
 import TargetIcon from './TargetIcon.vue'
+import { cssPx } from '../styles/cssToken'
 
 // ═══ 平台实例选择列表 —— 底栏目标弹窗 / 编辑器 @ 列表的唯一格式真源 ═══
 // 行格式（单色图标 + 名字 + 当前标记）、按平台分组、键盘上下/回车导航、
@@ -28,7 +29,13 @@ const lineRef = ref<HTMLElement | null>(null)
 
 /** [滚动线] 原生滚动条整根藏掉，自己画一条 2px 的线浮在右边缘：
  *  原生条无论怎么调都会占 3px 宽、带一段视觉块，窄弹层里像一根柱子；
- *  线不占宽、不参与布局，位置直接由 scrollTop 比例算出来。 */
+ *  线不占宽、不参与布局，位置直接由 scrollTop 比例算出来。
+ *  最小可见长度读 --scroll-line-min-h（与 CSS 的 width/height 同源），滚动时每帧不重复读样式。 */
+let lineMinH = 0
+function minLineH(): number {
+  if (!lineMinH) lineMinH = cssPx('--scroll-line-min-h', 20)
+  return lineMinH
+}
 function updateLine() {
   const el = listRef.value
   const line = lineRef.value
@@ -39,7 +46,7 @@ function updateLine() {
     line.style.opacity = '0'
     return
   }
-  const h = Math.max(20, Math.round((view / total) * view))
+  const h = Math.max(minLineH(), Math.round((view / total) * view))
   const max = total - view
   const y = max > 0 ? Math.round((el.scrollTop / max) * (view - h)) : 0
   line.style.opacity = '1'
@@ -235,10 +242,10 @@ defineExpose({ onKeyDown })
 /* 外层只负责"宽度"和"滚动线的定位坐标系"：线必须挂在滚动容器外的定位容器里，
    挂在里面会跟着内容一起滚走 */
 .inst-wrap {
-  /* [ZC-15] 宽 320：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
-     分组标题也没地方放条数。窗口比 320 还窄时（把主窗拖窄）跟着窗口收 */
+  /* [ZC-15] 宽取 --menu-w：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
+     分组标题也没地方放条数。窗口比它窄时（把主窗拖窄）跟着窗口收，左右各留 --list-edge-gap */
   position: relative;
-  width: min(320px, calc(100vw - var(--space-24)));
+  width: min(var(--menu-w), calc(100vw - var(--list-edge-gap) * 2));
   max-width: 100%;
 }
 .inst-menu {
@@ -258,13 +265,13 @@ defineExpose({ onKeyDown })
 .inst-menu::-webkit-scrollbar {
   display: none;
 }
-/* 滚动线：2px，浮在右边缘内侧，透明时完全不打扰 */
+/* 滚动线：宽/内缩/最小长度都取 token，JS 算线长时读同一组，不各写一份 */
 .inst-line {
   position: absolute;
-  right: 3px;
+  right: var(--scroll-line-inset);
   top: 0;
-  width: 2px;
-  height: 20px;
+  width: var(--scroll-line-w);
+  height: var(--scroll-line-min-h);
   border-radius: var(--radius-full);
   /* 2px 线要读得出来：--scrollbar-thumb 只有 10% 黑，在白底上等于消失 */
   background: color-mix(in srgb, var(--fg) 30%, transparent);
@@ -360,13 +367,14 @@ defineExpose({ onKeyDown })
 }
 /* [ZC-15] 选中 = 整行浅底 + 左侧 2px 竖条（一个整块，不再套一圈内描边）。
    竖条只表示"回车会选这一行"，与"当前目标"（名字主色 + 「当前」）是两套语言。 */
+/* 竖条上下留白由行高和条长算出来，行高改（34→别的）自动居中，不再写死 7px */
 .inst-item.is-selected::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 2px;
+  top: calc((var(--menu-row-h-lg) - var(--select-bar-h)) / 2);
+  bottom: calc((var(--menu-row-h-lg) - var(--select-bar-h)) / 2);
+  width: var(--select-bar-w);
   border-radius: var(--radius-xs);
   background: var(--accent-strong);
 }

@@ -216,18 +216,23 @@ function onDocClick(e: MouseEvent) {
   font-size: var(--text-xs);
 }
 
-/* ═══ 发送目标状态（只读）═══ */
-/* 药丸造型原样沿用全局 .platform-mention——那是正文 @ 的同一视觉语言，不另造一套。
-   只摘掉"这里能点"的三处暗示：下拉箭头、手型光标、hover 高亮。
-   换目标去正文打 @。 */
+/* ═══ 发送目标状态（只读）═══
+   形态取自全局 .status-pill（胶囊 + 主题色），本组件只做这一栏特有的收窄截断。
+   两态的规则（写在这里免得下次又各改各的）：
+     · 内联态 —— 正文里的 @目标名，走 App.vue 的 .platform-mention：小圆角 6、内边距 2/6，
+       理由是它夹在行文之间，做胶囊会把一行字撑散；
+     · 栏位态 —— 底栏这种独立小栏位，走 .status-pill：胶囊、内边距 2/10、略强的描边，
+       因为它四周是留白，形状本身要立得住。
+   两者共用同一组主题色（accent-light / accent-strong / accent 描边），只是大小与形状不同。
+   换目标去正文打 @；这块只报状态，不给点击反馈。 */
 .target-status {
   display: flex;
   align-items: center;
   min-width: 0;
 }
-/* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
-/* 形状与颜色全部来自全局 .status-pill（全圆角 + 主题色），此处只做本栏特有的收窄截断。
-   不要在组件里重写它的底色/圆角/描边 —— 那是七套主题共用的一处真源。 */
+/* 药丸本身不接收鼠标事件：只读状态不该有点击/手型反馈。
+   注意 tooltip 挂在**外层 .target-status** 上（不是这一层）——指针穿透药丸后落到父元素，
+   title 才出得来。别把 title 挪到这层，挪了就再也看不见。 */
 .target-status .target-mention {
   pointer-events: none;
 }
@@ -236,7 +241,7 @@ function onDocClick(e: MouseEvent) {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-editor);
-  max-width: 160px;
+  max-width: var(--status-max-w);
   overflow: hidden;
 }
 .tm-text {
@@ -348,7 +353,7 @@ function onDocClick(e: MouseEvent) {
 @media (max-width: 359px) {
   .footer-bar { padding: var(--space-8) var(--space-10) var(--space-10); }
   .wc-unit { display: none; }
-  .target-mention { max-width: 130px; }
+  .target-mention { max-width: var(--status-max-w-sm); }
 }
 
 </style>

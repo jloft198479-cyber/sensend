@@ -62,6 +62,16 @@ html, body, #app { width: 100%; height: 100%; overflow: hidden; }
      命令类菜单（斜杠菜单、设置菜单、主题菜单）仍是 28 —— 它们是"点一下就完"，
      实例列表是"读名字、比平台、扫一列"，行太紧会连成一片。两类不共用同一个尺寸。 */
   --menu-row-h-lg: 34px;
+  /* 实例弹层宽度。原来是裸写的 320；窄窗里跟着窗口收，左右各留 --list-edge-gap */
+  --menu-w: 320px;
+  /* 自绘滚动线的几何：宽 / 距右边缘 / 最小可见长度。
+     这三条与 InstanceMenu 的 JS（算线长）共读，改一处两边一起变。 */
+  --scroll-line-w: 2px;
+  --scroll-line-inset: 3px;
+  --scroll-line-min-h: 20px;
+  /* 选中行左侧竖条：长度固定、上下留白 =（行高 − 该值）÷ 2，行高改了自动居中 */
+  --select-bar-w: 2px;
+  --select-bar-h: 20px;
   --menu-pad: 4px;
   --menu-pad-y: 8px;   /* 弹层内部上下留白（首/末行与边框之间） */
   --list-edge-gap: 12px;
@@ -72,6 +82,9 @@ html, body, #app { width: 100%; height: 100%; overflow: hidden; }
   --toast-top: 52px;
   --toast-right: 12px;
   --footer-h: 46px;
+  /* 底栏状态药丸的截断宽：常态 160、窄窗 130（改字号或栏高时一起看） */
+  --status-max-w: 160px;
+  --status-max-w-sm: 130px;
   --radius-icon: 5px;   /* 平台图标专用（方案 4.7 显式值） */
 
   /* === 圆角阶梯（方案 4.5）=== */
