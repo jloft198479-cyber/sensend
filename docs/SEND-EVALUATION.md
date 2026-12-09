@@ -98,7 +98,9 @@ annotations 全字段输出（含 `plain_text`、`href`、`color`），结构与
 | Markdown | 95 | 全要素覆盖，GFM 标准 | link+粗体叠加丢 mark |
 | Notion | 92 | annotations 完整，语言映射表，列表深度截断 | 429 已加重试；分片失败靠提示恢复 |
 | FlowUs | 90 | annotations 全字段，表格单元格已修 | 有序列表起始号、合并单元格是平台限制（见 `FLOWUS-V2-MIGRATION.md`） |
-| 飞书 | 78 | 原生表格+todo，语言映射表 | 引用无容器；block 总量上限未处理 |
+| 飞书 | 78 | 原生表格+todo，语言映射表 | block 总量上限未处理（处置见 `TODO.md` 格式遗留台账 L-03） |
+
+> 本节各平台的"遗留 / 小瑕疵"已在 `TODO.md`「格式遗留台账」统一编号（L-01～L-08、P-01～P-02），**状态与处置以台账为准**，本节只保留成因评述，不重复维护结论。
 
 ---
 
