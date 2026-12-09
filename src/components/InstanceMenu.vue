@@ -24,6 +24,28 @@ const emit = defineEmits<{
 
 const selectedIndex = ref(0)
 const listRef = ref<HTMLElement | null>(null)
+const lineRef = ref<HTMLElement | null>(null)
+
+/** [滚动线] 原生滚动条整根藏掉，自己画一条 2px 的线浮在右边缘：
+ *  原生条无论怎么调都会占 3px 宽、带一段视觉块，窄弹层里像一根柱子；
+ *  线不占宽、不参与布局，位置直接由 scrollTop 比例算出来。 */
+function updateLine() {
+  const el = listRef.value
+  const line = lineRef.value
+  if (!el || !line) return
+  const view = el.clientHeight
+  const total = el.scrollHeight
+  if (total <= view + 1) {
+    line.style.opacity = '0'
+    return
+  }
+  const h = Math.max(20, Math.round((view / total) * view))
+  const max = total - view
+  const y = max > 0 ? Math.round((el.scrollTop / max) * (view - h)) : 0
+  line.style.opacity = '1'
+  line.style.height = `${h}px`
+  line.style.transform = `translateY(${y}px)`
+}
 
 // [ZC-11] 当前目标置顶（用户打开列表首先要确认"现在发给谁"），其余维持录入顺序。
 // 分组之后这条规则变成"当前目标所在的平台排到第一组、它在组内排第一"，仍然成立。
@@ -90,7 +112,10 @@ watch(selectedIndex, () => { void scrollSelectedIntoView() })
 // [m-21] 首次挂载补一次滚动：高亮在 setup 阶段就由 immediate 的 watch 定好了，
 // selectedIndex 之后不再变化 → 上面的 watch 不会触发。实例超过一屏（默认 8 行）时，
 // 打开弹窗看不到高亮，按一下 ↓ 才突然跳过去。
-onMounted(() => { void scrollSelectedIntoView() })
+onMounted(() => {
+  void scrollSelectedIntoView()
+  void nextTick(updateLine)
+})
 
 function onKeyDown(event: KeyboardEvent): boolean {
   if (orderedItems.value.length === 0) return false
@@ -161,7 +186,8 @@ defineExpose({ onKeyDown })
 </script>
 
 <template>
-  <div class="inst-menu" ref="listRef" v-if="orderedItems.length > 0" :style="{ maxHeight }">
+  <div class="inst-wrap">
+  <div class="inst-menu" ref="listRef" v-if="orderedItems.length > 0" :style="{ maxHeight }" @scroll.passive="updateLine">
     <template v-for="(g, gi) in groups" :key="g.key">
       <!-- [ZC-15] 组标题 = 平台名 + 条数；只有一个平台时不出现 -->
       <div v-if="showGroupTitle" class="inst-group" :class="{ 'is-first': gi === 0 }">
@@ -199,17 +225,27 @@ defineExpose({ onKeyDown })
     <template v-if="props.query">没有匹配「{{ props.query }}」的目标</template>
     <template v-else>无匹配平台</template>
   </div>
+  <!-- 滚动线：不占宽、不参与布局，位置由 scrollTop 算出来 -->
+  <div v-if="orderedItems.length > 0" class="inst-line" ref="lineRef"></div>
+  </div>
 </template>
 
 <style scoped>
-/* ═══ 列表容器 ═══ */
-.inst-menu {
-  /* [ZC-15] 定宽 320：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
-     分组标题也没地方放条数。窗口比 320 还窄时（把主窗拖窄）跟着窗口收，不同时保留 min/max
-     —— 两者跟固定 width 打架，浏览器取哪个都不对 */
+/* ═══ 容器 ═══ */
+/* 外层只负责"宽度"和"滚动线的定位坐标系"：线必须挂在滚动容器外的定位容器里，
+   挂在里面会跟着内容一起滚走 */
+.inst-wrap {
+  /* [ZC-15] 宽 320：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
+     分组标题也没地方放条数。窗口比 320 还窄时（把主窗拖窄）跟着窗口收 */
+  position: relative;
   width: min(320px, calc(100vw - var(--space-24)));
   max-width: 100%;
+}
+.inst-menu {
+  width: 100%;
   overflow-y: auto;
+  /* 原生滚动条整根藏掉，改由 .inst-line 画一条 2px 线（不占宽、无轨道） */
+  scrollbar-width: none;
   background: var(--bg);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -218,6 +254,23 @@ defineExpose({ onKeyDown })
   box-shadow: var(--shadow-e2);
   font-family: var(--font-sans);
   z-index: var(--z-dropdown);
+}
+.inst-menu::-webkit-scrollbar {
+  display: none;
+}
+/* 滚动线：2px，浮在右边缘内侧，透明时完全不打扰 */
+.inst-line {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  width: 2px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  /* 2px 线要读得出来：--scrollbar-thumb 只有 10% 黑，在白底上等于消失 */
+  background: color-mix(in srgb, var(--fg) 30%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) linear;
 }
 /* 滚动时上下留白钉在边缘：内容从占位条下方滑过，永不贴边 */
 .inst-menu::before,
@@ -351,24 +404,5 @@ defineExpose({ onKeyDown })
   color: var(--accent-strong);
   border-radius: var(--radius-xs);
   font-weight: 600;
-}
-
-/* 滚动条：一条 3px 细线，无轨道、无圆角块（4px 实心拇指在列表里像一根柱子） */
-.inst-menu {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
-}
-.inst-menu::-webkit-scrollbar {
-  width: 3px;
-}
-.inst-menu::-webkit-scrollbar-track {
-  background: transparent;
-}
-.inst-menu::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: var(--radius-full);
-}
-.inst-menu::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
 }
 </style>

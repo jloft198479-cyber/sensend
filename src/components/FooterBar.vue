@@ -95,7 +95,7 @@ function onDocClick(e: MouseEvent) {
            用户就只剩"点它没反应"这一种体验，不知道换目标的入口在正文 @ -->
       <div v-else class="target-status" :title="currentTarget?.name ?? '在正文打 @ 选择发送目标'">
         <span v-if="currentTarget" class="target-mention platform-mention">
-          <span class="tm-text">@{{ currentTarget.name }}</span>
+          <span class="tm-at">@</span><span class="tm-text">{{ currentTarget.name }}</span>
         </span>
         <span v-else class="target-mention platform-mention placeholder">
           <span class="tm-text">@选择页面</span>
@@ -226,20 +226,25 @@ function onDocClick(e: MouseEvent) {
   min-width: 0;
 }
 /* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
+/* 只读状态 = 一句状态，不是按钮：所有容器属性归零（底色/描边/圆角/内边距全去掉）。
+   一眼可点的暗示来自"容器"而不是"颜色"，所以问题不在色值，在形状。 */
 .target-status .platform-mention {
   pointer-events: none;
-  /* 药丸：全圆角 + 无描边，只留一层淡底。原来那圈 1px 边框 + 6px 圆角的方角块
-     在 46 高的底栏里显得硬，且平台信息本来就该由正文 @ / 管理页承担，这行只报"发给谁" */
-  border-radius: var(--radius-full);
+  background: transparent;
   border-color: transparent;
-  padding: var(--space-2) var(--space-10);
+  border-radius: 0;
+  padding: 0;
+  color: var(--fg);
+}
+.tm-at {
+  color: var(--muted);
 }
 /* 药丸特有差异（原版保留）：内容字体 + 收窄截断 */
 .target-mention {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-editor);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   max-width: 160px;
   overflow: hidden;
 }
@@ -248,10 +253,11 @@ function onDocClick(e: MouseEvent) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 空态只说一句"还没选"，不画成一块可点的框（同样不给容器） */
 .target-mention.placeholder {
   color: var(--muted);
-  background: var(--bg-hover);
-  border-color: var(--border-color);
+  background: transparent;
+  border-color: transparent;
 }
 
 /* 字数统计 */
