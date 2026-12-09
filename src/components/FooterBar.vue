@@ -90,14 +90,14 @@ function onDocClick(e: MouseEvent) {
         <span>去配置</span>
       </button>
 
-      <!-- 有平台：只报状态。视觉沿用原药丸（与正文 @ 同一语言），只是不再可操作 -->
+      <!-- 有平台：只报状态，形态是「状态药丸」——全圆角 + 主题色，与全应用的状态语汇一致 -->
       <!-- 无目标时必须留一句指路：这块不可点（pointer-events 关掉），没有 tooltip
            用户就只剩"点它没反应"这一种体验，不知道换目标的入口在正文 @ -->
       <div v-else class="target-status" :title="currentTarget?.name ?? '在正文打 @ 选择发送目标'">
-        <span v-if="currentTarget" class="target-mention platform-mention">
-          <span class="tm-at">@</span><span class="tm-text">{{ currentTarget.name }}</span>
+        <span v-if="currentTarget" class="target-mention status-pill">
+          <span class="tm-text">@{{ currentTarget.name }}</span>
         </span>
-        <span v-else class="target-mention platform-mention placeholder">
+        <span v-else class="target-mention status-pill is-placeholder">
           <span class="tm-text">@选择页面</span>
         </span>
       </div>
@@ -226,28 +226,16 @@ function onDocClick(e: MouseEvent) {
   min-width: 0;
 }
 /* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
-/* 标签（tag）形态：圆角 8 + 淡底 + 1px 发丝边 + 紧内边距。
-   4 太方（看着像输入框），50% 又变成按钮；8 在 21 高的标签上只剩 5px 直边，
-   四角全是弧，读起来是"圆润的小名签"。 */
-.target-status .platform-mention {
+/* 形状与颜色全部来自全局 .status-pill（全圆角 + 主题色），此处只做本栏特有的收窄截断。
+   不要在组件里重写它的底色/圆角/描边 —— 那是七套主题共用的一处真源。 */
+.target-status .target-mention {
   pointer-events: none;
-  background: var(--bg-hover);
-  border-color: var(--border-color);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-6);
-  color: var(--fg);
-  font-weight: 400;
 }
-.tm-at {
-  color: var(--muted);
-}
-/* 标签的排版：比正文小一号、行高收紧，长度超了省略 */
+/* 本栏特有：字体跟正文、长度受限 */
 .target-mention {
   display: inline-flex;
   align-items: center;
   font-family: var(--font-editor);
-  font-size: var(--text-xs);
-  line-height: var(--text-xs-lh);
   max-width: 160px;
   overflow: hidden;
 }
@@ -255,12 +243,6 @@ function onDocClick(e: MouseEvent) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* 空态：同一个标签壳，只把字降成次要色 —— 位置和尺寸都不跳 */
-.target-mention.placeholder {
-  color: var(--muted);
-  background: var(--bg-hover);
-  border-color: var(--border-color);
 }
 
 /* 字数统计 */

@@ -160,3 +160,29 @@ input:focus-visible,
 
 /* [ZC-15] 类型徽标 .type-badge 已删：平台名改由分组标题承担，
    @ 弹层 / 底栏 / 管理页三处都不再出现右侧灰底徽标，全局类零消费即僵尸。 */
+
+/* ═══ 状态药丸：全应用"只读状态"的唯一形状 ═══
+   规则：状态用全圆角 + 主题色（accent-light / accent-strong / accent 描边），
+   颜色全部来自七套主题的同一组变量，换主题自动跟着变，一处改全应用变。
+   用途：底栏「当前发送目标」这类不可点、只报状态的短标签。
+   不要用它在别处表达"可点"——可点的一律走 .footer-btn / button 体系。 */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-10);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--accent-light);
+  color: var(--accent-strong);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--text-xs-lh);
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* 空态：同一个壳换中性色，形状与占位都不跳 */
+.status-pill.is-placeholder {
+  background: var(--bg-hover);
+  border-color: var(--border-color);
+  color: var(--muted);
+}
