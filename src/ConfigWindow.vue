@@ -51,6 +51,12 @@ const dtTypeName = computed(() =>
       || currentDefaultTarget.value.platform_type
     : '',
 )
+// [ZC-14] 顶栏要有主语：列表态说这是什么窗口，编辑态说在改谁（此前永远只有「发送目标」）
+const formTitle = computed(() => {
+  if (!showForm.value) return '发送目标'
+  if (!editingInstanceId.value) return '新增目标'
+  return `编辑「${configForm.name.trim() || '未命名'}」`
+})
 
 // [ZC-12] 删除确认改"并列 + 取消"：确认/取消与编辑删除图标并排，用户自主决定，
 // 不再 3 秒自动回退（自动回退会让手慢的用户没点完就丢掉确认态）
@@ -102,22 +108,26 @@ onMounted(() => {
   <div class="config-app">
     <!-- ═══ 顶栏 ═══ -->
     <header ref="titlebarRef" class="config-titlebar">
-      <!-- [ZC-12] 窗口标题：此前顶栏没有一个字说明这是什么窗口 -->
-      <span class="config-title">发送目标</span>
+      <!-- [ZC-12] 窗口标题：此前顶栏没有一个字说明这是什么窗口
+           [ZC-14] 编辑态标题带主语（编辑「xxx」/ 新增目标），长名截断不挤右侧按钮 -->
+      <span class="config-title" :title="formTitle">{{ formTitle }}</span>
       <div class="title-actions">
-        <button v-if="showForm" class="title-btn back-title-btn"
-          :class="{ 'confirm-exit': exitConfirm === 'back' && isDirty }"
+        <!-- 返回：常态是 28 图标钮；dirty 确认态就地展开成文字（沿用原文案与红色危险底） -->
+        <button v-if="showForm" class="tb-btn"
+          :class="exitConfirm === 'back' && isDirty ? 'confirm-exit' : 'is-icon'"
           @click="requestExit('back')" :title="exitConfirm === 'back' && isDirty ? '再次点击放弃修改' : '返回列表'"
           :aria-label="exitConfirm === 'back' && isDirty ? '确认放弃修改并返回' : '返回列表'">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
-          <span>{{ exitConfirm === 'back' && isDirty ? '确认放弃？' : '返回' }}</span>
+          <span v-if="exitConfirm === 'back' && isDirty">确认放弃？</span>
         </button>
-        <button v-else class="title-btn add-new-btn" @click="openAddModal" title="新增页面" aria-label="新增页面">
+        <!-- 新增：带字的小按钮（此前只有一个 32 方绿加号，不悬停不知道是什么） -->
+        <button v-else class="tb-btn add-new-btn" @click="openAddModal" title="新增目标" aria-label="新增目标">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
+          <span>新增目标</span>
         </button>
         <button class="close-win-btn" :class="{ 'confirm-exit': exitConfirm === 'close' && isDirty }"
           @click="requestExit('close')"
@@ -345,58 +355,56 @@ onMounted(() => {
   font-weight: 700;
   color: var(--fg);
   letter-spacing: 0.01em;
+  /* [ZC-14] 编辑态标题含实例名，过长时截断，不许挤掉右侧按钮 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .title-actions {
   display: flex;
   align-items: center;
   gap: var(--space-8);
+  flex-shrink: 0;
 }
+/* [ZC-14] 顶栏按钮统一 28 高：图标钮 28×28，带字钮按内容宽（此前返回钮写死 148 宽） */
+.tb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-10);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  /* 只过渡真正会变的属性；transform 必须留（:active 用缩放反馈） */
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.tb-btn.is-icon { width: var(--control-h-sm); padding: 0; }
+.tb-btn:hover { background: var(--gray-hover); color: var(--fg); }
+.tb-btn:active { transform: scale(0.98); }
+/* 新增目标：描边沿用系统控件同款 --control-border，文字用可读主色（零新增 token） */
+.add-new-btn {
+  background: var(--bg);
+  border-color: var(--control-border);
+  color: var(--accent-strong);
+}
+.add-new-btn:hover { background: var(--bg); border-color: var(--accent-strong); }
 /* [ZC-12] 返回/关闭的 dirty 确认态：危险强调（危险确认统一交互，同删除确认） */
-.title-btn.confirm-exit,
+.tb-btn.confirm-exit,
 .close-win-btn.confirm-exit {
   background: var(--danger-bg);
   color: var(--danger);
 }
-.title-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-6);
-  height: var(--control-h-md);
-  padding: 0 var(--space-16);
-  min-width: 148px;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--dur-fast) ease;
-  font-family: var(--font-sans);
-  white-space: nowrap;
-}
-.title-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.add-new-btn {
-  /* 加号钮：与返回/关闭同高的方形图标钮（min-width/padding 覆盖 .title-btn 的文字钮设定） */
-  min-width: 0;
-  width: var(--control-h-md);
-  padding: 0;
-  background: var(--accent-fill);
-  color: var(--fg-on-accent);
-}
-.add-new-btn:hover:not(:disabled) {
-  background: var(--accent-fill-hover);
-}
-.add-new-btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-.back-title-btn {
-  background: var(--gray-hover);
-  color: var(--fg-secondary);
-}
-.back-title-btn:hover {
-  background: var(--gray-border);
-  color: var(--fg);
-}
+.tb-btn.confirm-exit:hover { background: var(--danger-bg); color: var(--danger); }
 /* 关闭按钮（无边框窗口自绘） */
 .close-win-btn {
   width: var(--btn-size);
