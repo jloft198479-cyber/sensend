@@ -80,7 +80,9 @@ html, body, #app { width: 100%; height: 100%; overflow: hidden; }
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 14px;
-  --radius-full: 50%;
+  /* 全圆角用 9999px 而不是 50%：50% 是"宽高的各自一半"，宽盒子会被拉成橄榄/椭圆；
+     9999px 会按短边取半，任何比例都是正胶囊（Vercel Geist / Radix 都是这个写法）。 */
+  --radius-full: 9999px;
 
   /* === 阴影三档（方案 4.6；颜色随主题 --shadow-color 走，禁止写死纯黑）=== */
   --shadow-e1: 0 1px 2px color-mix(in srgb, var(--shadow-color) 4%, transparent),
@@ -164,15 +166,16 @@ input:focus-visible,
 /* ═══ 状态药丸：全应用"只读状态"的唯一形状 ═══
    规则：药丸形 + 主题色（accent-light / accent-strong / accent 描边），
    颜色全部来自七套主题的同一组变量，换主题自动跟着变，一处改全应用变。
-   圆角取 --radius-md：50% 在 24 高的胶囊上会变成"泡泡"，8 保留四个小圆角，
-   仍是一只药丸但不是圆球。用途：底栏「当前发送目标」这类不可点、只报状态的短标签。
+   圆角取 --radius-full（现为 9999px，不是 50%）：24 高的胶囊上就是短边取半的正胶囊，
+   和 Vercel Geist Badge、Radix soft badge 的写法一致；50% 会按宽高各自取半、拉成椭圆，
+   看起来"太圆太泡"的真正原因就是它，而不是圆角数值大。用途：底栏「当前发送目标」这类不可点、只报状态的短标签。
    不要用它在别处表达"可点"——可点的一律走 .footer-btn / button 体系。 */
 .status-pill {
   display: inline-flex;
   align-items: center;
   padding: var(--space-2) var(--space-10);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-full);
   background: var(--accent-light);
   color: var(--accent-strong);
   font-size: var(--text-xs);
