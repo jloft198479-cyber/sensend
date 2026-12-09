@@ -17,6 +17,7 @@
 | `EXPERIENCE.md` | 项目经验沉淀 | 踩坑复盘 |
 | `FEISHU-GUIDE.md` | 飞书接入规范 | 改飞书链路时 |
 | `NOTION-FORMAT-SPEC.md` | Notion 格式规范 | 改 Notion 链路时 |
+| `FLOWUS-V2-MIGRATION.md` | FlowUs v2 格式规范与迁移方案（协议事实 / 载荷形状 / 验收口径唯一真实源） | 改 FlowUs 链路时 |
 | `FORMAT-FIXES.md` | 格式修复记录 | 格式缺陷排查 |
 | `SEND-EVALUATION.md` | 发送链路评估 | 发送相关改造 |
 | `UX-PERFORMANCE-EVALUATION.md` | UX / 性能评估 | 性能 / 体验改造 |
