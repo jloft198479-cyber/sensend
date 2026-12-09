@@ -226,16 +226,17 @@ function onDocClick(e: MouseEvent) {
   min-width: 0;
 }
 /* pointer-events 关掉：连 hover 都不触发，只读状态不该有任何点击反馈 */
-/* 标签（tag）形态：小圆角 + 淡底 + 1px 发丝边 + 紧内边距。
-   上一版全圆角彩底是"按钮"，上一版去掉容器又变成"没有东西" —— 折中在标签：
-   有形状但不唤起点按欲，因为标签是"贴上去的名签"，按钮才是"能按的东西"。 */
+/* 标签（tag）形态：圆角 8 + 淡底 + 1px 发丝边 + 紧内边距。
+   4 太方（看着像输入框），50% 又变成按钮；8 在 21 高的标签上只剩 5px 直边，
+   四角全是弧，读起来是"圆润的小名签"。 */
 .target-status .platform-mention {
   pointer-events: none;
   background: var(--bg-hover);
   border-color: var(--border-color);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-6);
   color: var(--fg);
+  font-weight: 400;
 }
 .tm-at {
   color: var(--muted);
