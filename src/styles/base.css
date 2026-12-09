@@ -190,3 +190,10 @@ input:focus-visible,
   border-color: var(--border-color);
   color: var(--muted);
 }
+/* 语义变体：形状不动，只把三元色换成对应的语义三元组（bg / 字 / 描边同源）。
+   目前只有 success；要加 danger / warning 就照这个结构补，别在组件里另起炉灶。 */
+.status-pill.is-success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}

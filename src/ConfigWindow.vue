@@ -253,7 +253,7 @@ onMounted(() => {
           <span v-else>测试连接</span>
         </button>
         <Transition name="fade">
-          <span v-if="testResult === 'ok'" class="foot-stat"><span class="foot-dot"></span>已连接</span>
+          <span v-if="testResult === 'ok'" class="status-pill is-success">已连接</span>
         </Transition>
         <button class="action-btn save-btn" :disabled="!canSave || isSaving"
           @click="saveInstance" aria-label="保存">
@@ -653,20 +653,8 @@ onMounted(() => {
   border-top: 1px solid var(--border-color);
   background: var(--bg);
 }
-/* 测试成功只出一个小状态点，不再用整行提示把按钮顶走 */
-.foot-stat {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  font-size: var(--text-2xs);
-  color: var(--success-text);
-}
-.foot-dot {
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-full);
-  background: var(--success-text);
-}
+/* 测试成功：走全局 .status-pill 的同一个形状，只换成 success 语义色，
+   不再自带一个 6px 绿点 —— 形状全应用只有一种，颜色才表达语义。 */
 .action-btn {
   height: var(--control-h-md);
   padding: 0 var(--space-14);
