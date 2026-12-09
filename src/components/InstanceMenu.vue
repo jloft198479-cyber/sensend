@@ -4,12 +4,12 @@ import type { InstanceItem } from '../types/platform'
 import TargetIcon from './TargetIcon.vue'
 
 // ═══ 平台实例选择列表 —— 底栏目标弹窗 / 编辑器 @ 列表的唯一格式真源 ═══
-// 行格式（图标锚点 + 名字 + 来源右对齐 + 当前目标 ✓）、键盘上下/回车导航、
+// 行格式（单色图标 + 名字 + 当前标记）、按平台分组、键盘上下/回车导航、
 // 悬停态、滚动跟随、空态、图标映射，均只在此处定义；消费方只负责定位与选后行为。
 
 const props = withDefaults(defineProps<{
   items: InstanceItem[]
-  activeId?: string | null   // 当前正在使用的目标（✓ + 淡绿底）
+  activeId?: string | null   // 当前正在使用的目标（名字走主色 + 「当前」标记）
   maxHeight?: string         // 弹窗最大高度（定位策略由消费方决定）
   query?: string             // [ZC-09] 当前搜索词：命中字符高亮；空态据此区分"搜不到"与"没配置"
 }>(), {
@@ -26,13 +26,34 @@ const selectedIndex = ref(0)
 const listRef = ref<HTMLElement | null>(null)
 
 // [ZC-11] 当前目标置顶（用户打开列表首先要确认"现在发给谁"），其余维持录入顺序。
-// "最近使用"排序需要使用记录数据源，暂缺（见任务书），先按录入顺序。
+// 分组之后这条规则变成"当前目标所在的平台排到第一组、它在组内排第一"，仍然成立。
 const orderedItems = computed(() => {
   if (!props.activeId) return props.items
   const cur = props.items.find(i => i.id === props.activeId)
   if (!cur) return props.items
   return [cur, ...props.items.filter(i => i.id !== props.activeId)]
 })
+
+/** [ZC-15] 按平台分组：组序 = 平台首次出现在列表里的顺序，不按字典序（用户记得的是"我什么时候加的"）。
+ *  index 是**扁平序号**，与 selectedIndex 同一套坐标系 —— 键盘 ↑↓ 跨组连续走，
+ *  不另造第二套索引（两套索引必然打架，[ZC-07] 已在 hover 上踩过一次）。 */
+const groups = computed(() => {
+  const out: Array<{ key: string; name: string; items: Array<{ item: InstanceItem; index: number }> }> = []
+  const byKey = new Map<string, (typeof out)[number]>()
+  orderedItems.value.forEach((item, index) => {
+    let g = byKey.get(item.platform_type)
+    if (!g) {
+      g = { key: item.platform_type, name: item.typeName, items: [] }
+      byKey.set(item.platform_type, g)
+      out.push(g)
+    }
+    g.items.push({ item, index })
+  })
+  return out
+})
+
+/** 只有一个平台时不画组标题：一个组标题 + 一行数量是纯噪音，等于把简单的东西做复杂 */
+const showGroupTitle = computed(() => groups.value.length > 1)
 
 /** [m-21] 打开时把高亮定位到「当前目标」而不是永远第一项：
  *  用户打开列表就是为了确认/改当前目标，光标落在第一项会让人多按一次方向键。
@@ -128,7 +149,7 @@ function splitHit(text: string, q: string): Array<{ t: string; hit: boolean }> {
 }
 
 /** [m-21] Tab 焦点进入某行时，把「键盘选中」同步到该行：
- *  列表里只有一个**选中态**（.is-selected 的 hover 底 + 内描边），
+ *  列表里只有一个**选中态**（整行浅底 + 左侧竖条），
  *  而「焦点在哪」由 base.css 的 `button:focus-visible` 实色环给出（≥3:1，看得见）。
  *  注意：这里**不能**写 outline:none —— scoped 选择器特异性高于全局 :focus-visible，
  *  会把键盘焦点提示整个抹掉（本行原来的 bug）。 */
@@ -141,35 +162,36 @@ defineExpose({ onKeyDown })
 
 <template>
   <div class="inst-menu" ref="listRef" v-if="orderedItems.length > 0" :style="{ maxHeight }">
-    <button
-      v-for="(item, index) in orderedItems"
-      :key="item.id"
-      class="inst-item"
-      :class="{
-        'is-selected': index === selectedIndex,
-        'is-current': item.id === activeId,
-      }"
-      @click="selectItem(index)"
-      @focus="onItemFocus(index)"
-      @mousemove="onItemHover(index)"
-      :aria-label="item.label"
-    >
-      <!-- [ZC-11] 当前目标：行首 2px 竖条（::before）+「当前」小标签，删除原行尾 ✓（与类型文字挤在一起读不出来） -->
-      <TargetIcon :platform-type="item.platform_type" />
-      <span class="inst-name">
-        <template v-for="(seg, si) in splitHit(item.name, props.query)" :key="si">
-          <mark v-if="seg.hit" class="inst-hit">{{ seg.t }}</mark>
-          <template v-else>{{ seg.t }}</template>
-        </template>
-      </span>
-      <span v-if="item.id === activeId" class="current-tag">当前</span>
-      <span class="type-badge">
-        <template v-for="(seg, si) in splitHit(item.typeName, props.query)" :key="si">
-          <mark v-if="seg.hit" class="inst-hit">{{ seg.t }}</mark>
-          <template v-else>{{ seg.t }}</template>
-        </template>
-      </span>
-    </button>
+    <template v-for="(g, gi) in groups" :key="g.key">
+      <!-- [ZC-15] 组标题 = 平台名 + 条数；只有一个平台时不出现 -->
+      <div v-if="showGroupTitle" class="inst-group" :class="{ 'is-first': gi === 0 }">
+        <span class="inst-group-name">{{ g.name }}</span>
+        <span class="inst-group-count">{{ g.items.length }}</span>
+      </div>
+      <button
+        v-for="row in g.items"
+        :key="row.item.id"
+        class="inst-item"
+        :class="{
+          'is-selected': row.index === selectedIndex,
+          'is-current': row.item.id === activeId,
+        }"
+        @click="selectItem(row.index)"
+        @focus="onItemFocus(row.index)"
+        @mousemove="onItemHover(row.index)"
+        :aria-label="row.item.label"
+      >
+        <TargetIcon :platform-type="row.item.platform_type" size="sm" variant="mono" />
+        <span class="inst-name">
+          <template v-for="(seg, si) in splitHit(row.item.name, props.query)" :key="si">
+            <mark v-if="seg.hit" class="inst-hit">{{ seg.t }}</mark>
+            <template v-else>{{ seg.t }}</template>
+          </template>
+        </span>
+        <!-- [ZC-11] 当前目标：名字走主色 + 行内「当前」二字（竖条已让给键盘选中态，见样式） -->
+        <span v-if="row.item.id === activeId" class="current-tag">当前</span>
+      </button>
+    </template>
   </div>
   <div class="inst-menu inst-empty" v-else :style="{ maxHeight }">
     <!-- [ZC-09] @ 场景（query 非空）零实例已被 allow 拦截不弹层，走到这里必然是"有实例但搜不到"；
@@ -182,9 +204,10 @@ defineExpose({ onKeyDown })
 <style scoped>
 /* ═══ 列表容器 ═══ */
 .inst-menu {
-  width: max-content;
-  min-width: 220px;
-  max-width: 280px;
+  /* [ZC-15] 定宽 320：行内只剩「图标 + 名字」，宽度再随内容塌缩会让每行右边缘参差，
+     分组标题也没地方放条数。320 = 设计稿给定值，与主窗 420 宽留出安全余量。 */
+  width: 320px;
+  max-width: 320px;
   overflow-y: auto;
   background: var(--bg);
   border: 1px solid var(--border-color);
@@ -223,6 +246,36 @@ defineExpose({ onKeyDown })
   white-space: nowrap;
 }
 
+/* ═══ 分组标题 [ZC-15] ═══ */
+.inst-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-8) var(--space-2);
+}
+/* 组之间一条发丝线；第一组不画（顶上就是弹窗边缘） */
+.inst-group:not(.is-first) {
+  border-top: 1px solid var(--border-color);
+  margin-top: var(--space-2);
+}
+.inst-group-name {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inst-group-count {
+  margin-left: auto;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ═══ 行 ═══ */
 .inst-item {
   position: relative;
@@ -251,39 +304,33 @@ defineExpose({ onKeyDown })
 .inst-item.is-selected {
   background: var(--bg-hover);
 }
-/* 键盘选中：hover 底 + 内描边焦点环；与"当前目标"（竖条 + 标签）彻底分开 */
-.inst-item.is-selected {
-  box-shadow: var(--shadow-ring-inset);
-}
-/* [ZC-11] 当前目标：行首 2px 实色竖条（--focus-ring）+ 名字强调，替代原行尾 ✓ */
-.inst-item.is-current .inst-name {
-  color: var(--accent-strong);
-}
-.inst-item.is-current::before {
+/* [ZC-15] 选中 = 整行浅底 + 左侧 2px 竖条（一个整块，不再套一圈内描边）。
+   竖条只表示"回车会选这一行"，与"当前目标"（名字主色 + 「当前」）是两套语言。 */
+.inst-item.is-selected::before {
   content: '';
   position: absolute;
   left: var(--space-2);
   top: 50%;
   transform: translateY(-50%);
   width: 2px;
-  height: var(--menu-row-h);
-  max-height: 14px;
+  height: 14px;
   border-radius: var(--radius-xs);
-  background: var(--focus-ring);
+  background: var(--accent-strong);
 }
-/* 「当前」小标签：比 ✓ 语义明确（"这是现在正用的"），不与类型文字挤在一起 */
+/* [ZC-11] 当前目标：名字走可读主色；竖条让给选中态后，识别靠颜色 + 行内「当前」 */
+.inst-item.is-current .inst-name {
+  color: var(--accent-strong);
+}
 .current-tag {
   flex-shrink: 0;
   font-size: var(--text-2xs);
   font-weight: 600;
   line-height: 1;
   color: var(--accent-strong);
-  background: var(--accent-light);
-  border-radius: var(--radius-xs);
-  padding: var(--space-2) var(--space-4);
 }
 .inst-name {
   flex: 1 1 auto;
+  min-width: 0;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--fg);

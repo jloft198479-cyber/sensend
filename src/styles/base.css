@@ -154,18 +154,5 @@ input:focus-visible,
 .test-msg.success { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
 .test-msg.fail { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
 
-/* ═══ [ZC-13] 类型徽标：@ 行 / 底栏 / 管理页三处统一的设计语言（全局类） ═══ */
-.type-badge {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 var(--space-6);
-  border-radius: var(--radius-xs);
-  background: var(--bg-hover);
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  color: var(--muted);
-  line-height: 1;
-  white-space: nowrap;
-}
+/* [ZC-15] 类型徽标 .type-badge 已删：平台名改由分组标题承担，
+   @ 弹层 / 底栏 / 管理页三处都不再出现右侧灰底徽标，全局类零消费即僵尸。 */
