@@ -295,7 +295,7 @@ onMounted(() => {
           <path d="M12 8v8M8 12h8"/>
         </svg>
         <p>还没有配置任何发送页面</p>
-        <p class="empty-hint">点击下方按钮，或右上角的加号</p>
+        <p class="empty-hint">点击下方按钮，或顶栏的「＋ 新增目标」</p>
         <!-- [ZC-12] 空态给真实动线：文案让用户去点顶栏 40px 高的按钮，不如直接给按钮 -->
         <button class="empty-action-btn" @click="openAddModal">添加第一个目标</button>
       </div>
@@ -433,7 +433,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
   padding: 0;
 }
 .close-win-btn:hover {
@@ -503,7 +503,7 @@ onMounted(() => {
   font-size: var(--text-2xs);
   color: var(--fg-secondary);
   cursor: pointer;
-  transition: all var(--dur-fast);
+  transition: background-color var(--dur-fast), border-color var(--dur-fast);
   font-family: var(--font-sans);
 }
 .browse-btn:hover { background: var(--gray-hover); border-color: var(--gray-scrollbar); }
@@ -596,7 +596,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--dur-fast);
+  transition: background-color var(--dur-fast), color var(--dur-fast);
   padding: 0;
 }
 .toggle-visibility:hover {
@@ -884,7 +884,7 @@ onMounted(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* [ZC-14] 次行「平台名 · 写入方式」：一行文字，超长截断（原为徽标 + mode-tag 两个块） */
+/* [ZC-14] 次行「平台名 · 写入方式」：一行文字，超长截断（此前是徽标 + 追加/子页面 两个色块） */
 .instance-type {
   font-size: var(--text-2xs);
   color: var(--muted);
@@ -911,7 +911,6 @@ onMounted(() => {
 /* [ZC-12] 删除图标默认即危险色（此前红只在 hover 出现，破坏性入口不可隐身） */
 .icon-btn.danger { color: var(--danger); opacity: 0.72; }
 .icon-btn.danger:hover { opacity: 1; background: var(--danger-bg); }
-.icon-btn.danger:disabled { opacity: 0.3; cursor: default; }
 
 /* [ZC-12] 视图切换改瞬时（原 out-in 交叉期约 200ms 空白帧），过渡 CSS 一并移除 */
 
