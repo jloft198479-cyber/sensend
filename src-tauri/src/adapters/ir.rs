@@ -56,6 +56,9 @@ pub struct Table {
     pub rows: Vec<Vec<Vec<Inline>>>,
     /// TipTap attrs.col_count（可能缺省为 0），仅 markdown 补齐列时使用
     pub col_count_hint: usize,
+    /// 首行是否为表头（TipTap 首行首格节点类型为 `tableHeader`）。
+    /// 由解析层判定一次，各平台按自己的表达方式消费，不再各自猜。
+    pub has_header: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -271,13 +274,23 @@ fn parse_table(node: &Value) -> Table {
         .unwrap_or(0) as usize;
 
     let mut rows: Vec<Vec<Vec<Inline>>> = Vec::new();
+    let mut has_header = false;
     if let Some(children) = node.get("content").and_then(|c| c.as_array()) {
         for row in children {
             if row.get("type").and_then(|t| t.as_str()) != Some("tableRow") {
                 continue;
             }
+            let cells_arr = row.get("content").and_then(|c| c.as_array());
+            // 首行首格是 `tableHeader` 而非 `tableCell` → 这张表有表头
+            if rows.is_empty() {
+                has_header = cells_arr
+                    .and_then(|c| c.first())
+                    .and_then(|c| c.get("type"))
+                    .and_then(|t| t.as_str())
+                    == Some("tableHeader");
+            }
             let mut cells = Vec::new();
-            if let Some(cells_arr) = row.get("content").and_then(|c| c.as_array()) {
+            if let Some(cells_arr) = cells_arr {
                 for cell in cells_arr {
                     cells.push(parse_cell_inlines(cell));
                 }
@@ -285,7 +298,7 @@ fn parse_table(node: &Value) -> Table {
             rows.push(cells);
         }
     }
-    Table { rows, col_count_hint }
+    Table { rows, col_count_hint, has_header }
 }
 
 /// 解析表格单元格：格内多段落之间插 hardBreak 分隔。
@@ -485,6 +498,20 @@ mod tests {
                     other => panic!("应为文本节点，实际: {:?}", other),
                 }
             }
+            other => panic!("应为表格块，实际: {:?}", other),
+        }
+    }
+
+    #[test]
+    fn ir_parse_table_header_flag() {
+        // 首行首格是 tableHeader → 有表头
+        match &parse(&test_helpers::load_fixture("table_header"))[0] {
+            Block::Table(t) => assert!(t.has_header, "tableHeader 首行应判定为有表头"),
+            other => panic!("应为表格块，实际: {:?}", other),
+        }
+        // 首行是普通 tableCell → 无表头（老 fixture 全是这种）
+        match &parse(&test_helpers::load_fixture("table_with_inline"))[0] {
+            Block::Table(t) => assert!(!t.has_header, "tableCell 首行不应判成表头"),
             other => panic!("应为表格块，实际: {:?}", other),
         }
     }

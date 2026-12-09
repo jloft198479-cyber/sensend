@@ -227,7 +227,7 @@ impl NotionAdapter {
                     "type": "table",
                     "table": {
                         "table_width": col_count,
-                        "has_column_header": false,
+                        "has_column_header": table.has_header,
                         "has_row_header": false,
                         "children": table_row_blocks
                     }
@@ -828,6 +828,16 @@ mod tests {
         assert_eq!(children.len(), 2, "顶层项 1 应有 2 个嵌套子项");
         // 无嵌套的项不应有 children 字段
         assert!(blocks[1]["bulleted_list_item"].get("children").is_none());
+    }
+
+    #[test]
+    fn notion_table_header_from_ir() {
+        // 表头由 IR 判定一次，Notion 用真实值（原为恒 false，导致表头样式丢失）
+        let with_header = convert(&test_helpers::load_fixture("table_header"));
+        assert_eq!(with_header[0]["table"]["has_column_header"], json!(true));
+
+        let no_header = convert(&test_helpers::load_fixture("table_with_inline"));
+        assert_eq!(no_header[0]["table"]["has_column_header"], json!(false));
     }
 
     #[test]
