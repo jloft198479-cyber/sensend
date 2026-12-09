@@ -132,11 +132,6 @@ input:focus-visible,
   0%, 100% { opacity: 0.3; transform: scaleX(0.5); }
   50% { opacity: 1; transform: scaleX(1); }
 }
-@keyframes btn-bounce {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.08); }
-  100% { transform: scale(1); }
-}
 
 /* fade 过渡 — Vue <Transition name="fade"> */
 .fade-enter-active { transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }

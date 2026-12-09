@@ -3,7 +3,7 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { listen } from '@tauri-apps/api/event'
 import { useConfig } from './composables/useConfig'
-import { toInstanceItem, modeShort } from './types/platform'
+import { toInstanceItem, modeShort, modeLabel } from './types/platform'
 import TargetIcon from './components/TargetIcon.vue'
 import ToastLayer from './components/ToastLayer.vue'
 
@@ -19,7 +19,6 @@ const {
   testErrorMsg,
   showDeleteConfirm,
   showToken,
-  savePulse,
   currentPlatformFields,
   currentModes,
   canSave,
@@ -168,91 +167,99 @@ onMounted(() => {
     <!-- ═══ 视图切换：编辑表单 / 页面列表（[ZC-12] 瞬时切换——原 out-in 交叉期有
          约 200ms "什么都没有"的空白帧，评审点名。v-if/v-else 互斥，无中间帧） ═══ -->
     <div v-if="showForm" key="form" class="edit-section">
-
-      <div class="edit-form">
-        <div class="form-group">
-          <div class="form-group-title">基础信息</div>
-        <div class="form-row">
-          <label class="form-label">名称</label>
-          <input v-model="configForm.name" type="text" class="form-input"
-            placeholder="如：工作 Notion、个人 FlowUs..." spellcheck="false" />
-        </div>
-        <div class="form-row">
-          <label class="form-label">平台类型</label>
-          <div class="platform-select">
-            <select v-model="configForm.platform_type" @change="onPlatformTypeChange"
-              :disabled="!!editingInstanceId">
-              <option v-for="pt in platformTypes" :key="pt.key" :value="pt.key">{{ pt.name }}</option>
-            </select>
-          </div>
-        </div>
-        </div>
-        <div class="form-group">
-          <div class="form-group-title">连接凭证</div>
-        <template v-for="field in currentPlatformFields" :key="field.key">
-          <div v-if="!field.hidden" class="form-row">
-            <label class="form-label">
-              {{ field.label }}
-              <button v-if="field.browse" class="browse-btn" @click="browseFolder" aria-label="浏览文件夹">浏览…</button>
-            </label>
-            <div class="input-with-toggle">
-              <input v-model="(configForm as any)[field.key]"
-                :type="field.secret && !showToken ? 'password' : 'text'" class="form-input"
-                :class="{ 'input-mono': ['token', 'token2', 'target_id'].includes(field.key) }"
-                placeholder="粘贴..." spellcheck="false" autocomplete="off" />
-              <button v-if="field.secret" class="toggle-visibility" @click="showToken = !showToken"
-                :title="showToken ? '隐藏' : '显示'" :aria-label="showToken ? '隐藏密钥' : '显示密钥'" tabindex="-1">
-                <svg v-if="!showToken" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
+      <!-- [ZC-14] 滚动收进内层，底部动作条固定在窗口级：测试结果不再把按钮顶下去 -->
+      <div class="edit-scroll">
+        <div class="edit-form">
+          <div class="grp">
+            <div class="grp-title">基础</div>
+            <div class="form-row">
+              <label class="form-label">名称</label>
+              <input v-model="configForm.name" type="text" class="form-input"
+                placeholder="如：工作 Notion、个人 FlowUs..." spellcheck="false" />
             </div>
-            <div v-if="field.hint" class="field-hint">{{ field.hint }}</div>
-          </div>
-        </template>
-        </div>
-
-        <!-- 写入方式：平台是否支持多档由后端 supported_modes 下发（单档平台已在 useConfig 归一，无需选择） -->
-        <div v-if="currentModes.length > 1" class="form-group">
-          <div class="form-group-title">写入方式</div>
-          <div class="form-row">
-            <div class="platform-select">
-              <select v-model="configForm.publish_mode">
-                <option value="page">创建子页面</option>
-                <option value="block">追加到页面</option>
-              </select>
+            <div class="form-row">
+              <label class="form-label">平台</label>
+              <div class="platform-select">
+                <select v-model="configForm.platform_type" @change="onPlatformTypeChange"
+                  :disabled="!!editingInstanceId">
+                  <option v-for="pt in platformTypes" :key="pt.key" :value="pt.key">{{ pt.name }}</option>
+                </select>
+              </div>
             </div>
           </div>
+
+          <div class="grp">
+            <div class="grp-title">连接凭证</div>
+            <template v-for="field in currentPlatformFields" :key="field.key">
+              <div v-if="!field.hidden" class="form-row">
+                <label class="form-label">
+                  {{ field.label }}
+                  <button v-if="field.browse" class="browse-btn" @click="browseFolder" aria-label="浏览文件夹">浏览…</button>
+                </label>
+                <div class="input-with-toggle">
+                  <input v-model="(configForm as any)[field.key]"
+                    :type="field.secret && !showToken ? 'password' : 'text'" class="form-input"
+                    :class="{ 'input-mono': ['token', 'token2', 'target_id'].includes(field.key) }"
+                    placeholder="粘贴..." spellcheck="false" autocomplete="off" />
+                  <button v-if="field.secret" class="toggle-visibility" @click="showToken = !showToken"
+                    :title="showToken ? '隐藏' : '显示'" :aria-label="showToken ? '隐藏密钥' : '显示密钥'" tabindex="-1">
+                    <svg v-if="!showToken" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  </button>
+                </div>
+                <div v-if="field.hint" class="field-hint">{{ field.hint }}</div>
+              </div>
+            </template>
+          </div>
+
+          <!-- 写入方式：平台是否支持多档由后端 supported_modes 下发（单档平台已在 useConfig 归一，无需选择）
+               [ZC-14] 下拉改两段直选：两个选项都看得见；v-model 与取值不变，文案走 MODE_LABELS 单一真源 -->
+          <div v-if="currentModes.length > 1" class="grp">
+            <div class="grp-title">发送方式</div>
+            <div class="seg">
+              <template v-for="m in currentModes" :key="m">
+                <input :id="`cfg-mode-${m}`" v-model="configForm.publish_mode" class="seg-input"
+                  type="radio" :value="m" />
+                <label :for="`cfg-mode-${m}`" class="seg-label">{{ modeLabel(m) }}</label>
+              </template>
+            </div>
+          </div>
         </div>
 
-        <div class="form-actions">
-          <button class="action-btn test-btn" :disabled="!canSave || isTesting"
-            @click="testConnection" aria-label="测试连接">
-            <svg v-if="isTesting" class="spin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 11-6.219-8.56"/>
-            </svg>
-            <span v-else>测试连接</span>
-          </button>
-          <button class="action-btn save-btn" :class="{ 'btn-bounce': savePulse }"
-            :disabled="!canSave || isSaving" @click="saveInstance" aria-label="保存">
-            <!-- [ZC-12] 保存中反馈：落盘+加密+写记忆都在这一步，此前按钮一动不动 -->
-            {{ isSaving ? '保存中…' : (editingInstanceId ? '更新' : '保存') }}
-          </button>
-        </div>
+        <!-- [ZC-14] 失败详情留在滚动区末尾（完整报错照旧可读，title 挂全文）；
+             成功态只出底部那条状态点，不再顶掉按钮 -->
         <Transition name="fade">
-          <div v-if="testResult === 'ok'" class="test-msg success">✓ 连接成功，可以保存了</div>
-          <div v-else-if="testResult === 'fail'" class="test-msg fail">
+          <div v-if="testResult === 'fail'" class="test-msg fail" :title="testErrorMsg">
             ✕ {{ testErrorMsg || '连接失败，请检查配置' }}
           </div>
         </Transition>
+      </div>
+
+      <div class="form-foot">
+        <button class="action-btn test-btn" :disabled="!canSave || isTesting"
+          @click="testConnection" aria-label="测试连接">
+          <svg v-if="isTesting" class="spin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 11-6.219-8.56"/>
+          </svg>
+          <span v-else>测试连接</span>
+        </button>
+        <Transition name="fade">
+          <span v-if="testResult === 'ok'" class="foot-stat"><span class="foot-dot"></span>已连接</span>
+        </Transition>
+        <button class="action-btn save-btn" :disabled="!canSave || isSaving"
+          @click="saveInstance" aria-label="保存">
+          <!-- [ZC-12] 保存中反馈：落盘+加密+写记忆都在这一步，此前按钮一动不动 -->
+          {{ isSaving ? '保存中…' : (editingInstanceId ? '更新' : '保存') }}
+        </button>
       </div>
     </div>
 
@@ -433,31 +440,41 @@ onMounted(() => {
   background: var(--danger-bg);
   color: var(--danger);
 }
+/* [ZC-14] 表单态分三段：内层滚动 + 窗口级固定动作条。
+   两层都要 min-height:0，否则 flex 子项按内容高度撑开，滚动失效、底部按钮被挤出窗口 */
 .edit-section {
   flex: 1;
-  overflow-y: auto;
-  padding: var(--space-20);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
-  border-bottom: 1px solid var(--border-color);
 }
-
-
+.edit-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-16);
+}
 .edit-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-20);
+  gap: var(--space-12);
 }
-/* 表单分区（方案 C-2 / 4.8.2）：区块间 20，区块内 14 */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-14);
+/* [ZC-14] 分组块：浅底承载一组字段，块内 10、块间 12（设计稿 §4 的分区感） */
+.grp {
+  background: var(--gray-input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: var(--space-12);
 }
-.form-group-title {
-  font-size: var(--text-sm);
+.grp-title {
+  font-size: var(--text-2xs);
   font-weight: 600;
-  color: var(--fg);
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-8);
 }
+.grp .form-row + .form-row { margin-top: var(--space-10); }
 .form-row {
   display: flex;
   flex-direction: column;
@@ -470,12 +487,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: var(--space-6);
-}
-.label-hint {
-  font-size: var(--text-xs);
-  font-weight: 400;
-  color: var(--muted);
-  font-style: italic;
 }
 .field-hint {
   font-size: var(--text-xs);
@@ -519,7 +530,7 @@ onMounted(() => {
   padding: 0 var(--space-32) 0 var(--space-12);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--gray-input-bg);
+  background: var(--bg);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--fg);
@@ -548,7 +559,8 @@ onMounted(() => {
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   color: var(--fg);
-  background: var(--gray-input-bg);
+  /* [ZC-14] 输入框白底、分组块浅底：控件与承载面分层（此前两处同底色，输入框看不见边界） */
+  background: var(--bg);
   outline: none;
   font-family: var(--font-sans);
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
@@ -592,31 +604,93 @@ onMounted(() => {
   color: var(--fg-secondary);
 }
 
-.form-actions {
+/* [ZC-14] 发送方式：分段直选（原生 radio + label，选中/焦点都靠 CSS，无 JS）。
+   原生圆点视觉隐藏后，焦点环必须由 label 承接，否则键盘用户看不见焦点在哪。 */
+.seg {
+  position: relative;
   display: flex;
+  gap: var(--space-2);
+  height: var(--control-h-md);
+  padding: var(--space-2);
+  background: var(--gray-border);
+  border-radius: var(--radius-md);
+}
+.seg-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-radius: var(--radius-sm);
+  color: var(--fg-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast), color var(--dur-fast);
+}
+.seg-input:checked + .seg-label {
+  background: var(--bg);
+  color: var(--accent-strong);
+  box-shadow: var(--shadow-e1);
+}
+.seg-input:focus-visible + .seg-label { box-shadow: var(--shadow-focus); }
+
+/* [ZC-14] 底部动作条：窗口级固定 56 高（设计值），测试在左、保存贴右 */
+.form-foot {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
   gap: var(--space-10);
-  margin-top: var(--space-2);
+  padding: 0 var(--space-16);
+  border-top: 1px solid var(--border-color);
+  background: var(--bg);
+}
+/* 测试成功只出一个小状态点，不再用整行提示把按钮顶走 */
+.foot-stat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-2xs);
+  color: var(--success-text);
+}
+.foot-dot {
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--success-text);
 }
 .action-btn {
-  flex: 1;
   height: var(--control-h-md);
-  padding: 0;
+  padding: 0 var(--space-14);
   border: none;
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: all var(--dur-fast) ease;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-6);
   font-family: var(--font-sans);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .test-btn { background: var(--gray-hover); color: var(--fg); }
 .test-btn:hover:not(:disabled) { background: var(--gray-border); }
-.save-btn { background: var(--accent-fill); color: var(--fg-on-accent); }
+.save-btn {
+  margin-left: auto;
+  padding: 0 var(--space-18);
+  background: var(--accent-fill);
+  color: var(--fg-on-accent);
+}
 .save-btn:hover:not(:disabled) { background: var(--accent-fill-hover); }
 
 /* ═══ 实例列表 ═══ */

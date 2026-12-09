@@ -33,7 +33,6 @@ export function useConfig() {
   const testErrorMsg = ref('')
   const showDeleteConfirm = ref<string | null>(null)
   const showToken = ref(false)
-  const savePulse = ref(false)
   // [ZC-12] 表单 dirty 判定：打开表单时拍快照，与当前表单比对。
   // "返回/关闭即丢"是评审点名的数据丢失路径——dirty 时退出必须二次确认
   const formSnapshot = ref('')
@@ -193,8 +192,6 @@ export function useConfig() {
       }
       await invoke('test_platform_connection', { instance })
       testResult.value = 'ok'
-      savePulse.value = true
-      setTimeout(() => { savePulse.value = false }, 600)
     } catch (e: any) {
       testResult.value = 'fail'
       testErrorMsg.value = e?.message || String(e) || ''
@@ -284,7 +281,6 @@ export function useConfig() {
     testErrorMsg,
     showDeleteConfirm,
     showToken,
-    savePulse,
     currentPlatformFields,
     currentModes,
     canSave,
