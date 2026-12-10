@@ -1,8 +1,8 @@
 # Sensend Code Wiki
 
 > 超轻量级桌面悬浮记事本 — 代码百科文档
-> 版本：v0.6.0（随主线） ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
-> 最近更新：2026-12-09（v0.6.0：管理窗界面重构、`@` 弹层分组、状态药丸 `.status-pill`、FlowUs v2 出站、几何值收进 token）
+> 版本：v0.6.1（随主线） ｜ 仓库：[github.com/jloft198479-cyber/sensend](https://github.com/jloft198479-cyber/sensend)
+> 最近更新：2026-12-10（v0.6.1：修复 `@` 弹层在窗口边缘把整页滚走导致的界面变形；弹层溢出保护轴向改对、列表滚动改为只滚自身）
 
 ---
 
