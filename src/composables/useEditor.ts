@@ -335,10 +335,14 @@ export function useSensendEditor(
                   arrow: false,
                   offset: [0, popGap],
                   // [窄窗] 光标靠近右边缘时，320 宽的列表会伸出窗口被裁掉（窄窗里等于"啥也看不见"）。
-                  // 只在横向做位移（mainAxis 不参与，纵向高度由上面按行算好，别让 popper 再动一次）
+                  // 只在横向做位移，纵向高度由上面按行算好，别让 popper 再动一次。
+                  // [2026-12-10 回归修复] Popper 的轴语义与直觉相反：上下弹层的 mainAxis 是**横向(x)**、
+                  // altAxis 是纵向(y)（见 @popperjs/core getMainAxisFromPlacement）。
+                  // 原写法 altAxis:true / mainAxis:false 恰好关掉了横向保护，弹层出窗后
+                  // 列表的 scrollIntoView 会把整页滚走（界面"变形"）。横向开、纵向关才是本意。
                   popperOptions: {
                     modifiers: [
-                      { name: 'preventOverflow', options: { altAxis: true, mainAxis: false, padding: edgePad } },
+                      { name: 'preventOverflow', options: { mainAxis: true, altAxis: false, padding: edgePad } },
                     ],
                   },
                 })

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onMounted } from 'vue'
 import type { SlashCommandItem } from '../composables/useSlashCommand'
+import { cssPx } from '../styles/cssToken'
+import { scrollRowIntoList } from '../composables/listScroll'
 
 // ═══ 斜杠命令弹层 ═══
 // 与 useSlashCommand.ts 的契约：items 渲染 + command 回传 + onKeyDown 键盘桥接。
@@ -21,11 +23,14 @@ watch(() => props.items, () => { selectedIndex.value = 0 })
 /** 键盘选中项自动滚到可见区。
  *  命令数超过限高（--mention-max-rows，8 行）时必须跟随：否则按 ↓ 走到第 9、10 条，
  *  高亮已滚出视野——看不见自己选中哪条，回车却会执行它。
- *  与 InstanceMenu.scrollSelectedIntoView 同一条规则，同一写法。 */
+ *  [2026-12-10 回归修复] 与 InstanceMenu 同一条规则、同一写法真源（listScroll.ts）：
+ *  只滚列表自己，不用 scrollIntoView（它会连带滚动祖先，弹层出窗时把整页滚走）。 */
 async function scrollSelectedIntoView() {
   await nextTick()
-  const el = listRef.value?.querySelector('.slash-item.selected') as HTMLElement | null
-  if (el) el.scrollIntoView({ block: 'nearest' })
+  const list = listRef.value
+  if (!list) return
+  const row = list.querySelector('.slash-item.selected') as HTMLElement | null
+  if (row) scrollRowIntoList(list, row, cssPx('--menu-pad-y', 8))
 }
 watch(selectedIndex, () => { void scrollSelectedIntoView() })
 // 首帧补一次：高亮在 setup 阶段就定好了，之后 selectedIndex 不变 → 上面的 watch 不触发

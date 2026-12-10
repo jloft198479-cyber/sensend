@@ -33,6 +33,9 @@ src-tauri/Cargo.lock
 *.tmp
 *.temp
 
+# 设计技能的过程产物（每次出稿一个 run 目录，留本地不入库）
+ui-design-runs/
+
 # Backup files (all variations)
 .backup/
 backup/

@@ -3,6 +3,7 @@ import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import type { InstanceItem } from '../types/platform'
 import TargetIcon from './TargetIcon.vue'
 import { cssPx } from '../styles/cssToken'
+import { scrollRowIntoList } from '../composables/listScroll'
 
 // ═══ 平台实例选择列表 —— 底栏目标弹窗 / 编辑器 @ 列表的唯一格式真源 ═══
 // 行格式（单色图标 + 名字 + 当前标记）、按平台分组、键盘上下/回车导航、
@@ -107,12 +108,15 @@ watch(() => props.activeId, () => {
 
 // ── 平台图标字形 [ZC-10] 已上收 types/platform.ts 单一源，此处仅消费 ──
 
-// 键盘选中项自动滚动到可见区域
+// 键盘选中项自动滚动到可见区域。
+// [2026-12-10 回归修复] 只滚列表自己（scrollRowIntoList），不用 scrollIntoView——
+// 后者会连带滚动祖先，弹层出窗时把整页滚走。写法真源在 composables/listScroll.ts。
 async function scrollSelectedIntoView() {
   await nextTick()
-  if (!listRef.value) return
-  const selected = listRef.value.querySelector('.inst-item.is-selected') as HTMLElement
-  if (selected) selected.scrollIntoView({ block: 'nearest' })
+  const list = listRef.value
+  if (!list) return
+  const selected = list.querySelector('.inst-item.is-selected') as HTMLElement | null
+  if (selected) scrollRowIntoList(list, selected, cssPx('--menu-pad-y', 8))
 }
 watch(selectedIndex, () => { void scrollSelectedIntoView() })
 
