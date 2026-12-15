@@ -98,7 +98,7 @@ function onDocClick(e: MouseEvent) {
           <span class="tm-text">@{{ currentTarget.name }}</span>
         </span>
         <span v-else class="target-mention status-pill is-placeholder">
-          <span class="tm-text">@选择页面</span>
+          <span class="tm-text">@选择目标</span>
         </span>
       </div>
     </div>

@@ -267,7 +267,7 @@ pub async fn set_default_target(app: AppHandle, target_id: String) -> Result<(),
 
 // ── 授权码记忆（存 config.json：token_memory { 平台: { token, token2 } }）──
 
-/// 某平台最近一次填写的授权码，新增页面时预填，省去复制粘贴
+/// 某平台最近一次填写的授权码，新增目标时预填，省去复制粘贴
 #[derive(Serialize, serde::Deserialize, Clone, Default)]
 pub struct TokenMemory {
     pub token: String,
