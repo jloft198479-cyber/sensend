@@ -206,9 +206,12 @@ Notion 的目标可以是 Database 也可以是 Page，API 没有统一查询接
 
 **v0.4.0 修复**：探测失败（超时/权限）时不再静默降级为 Page，而是阻止发送并报错，防止弱网下多维表内容误写为独立文章。
 
-### ⚠️ 8. mention 唯一性约束
+### ⚠️ 8. 发送目标不落正文（2026-12-08 起）
 
-文档中同时只允许一个 mention 节点。插入新 mention 前先删除所有旧 mention 并修正 range 偏移。底栏选择目标与编辑区 mention 双向同步。
+目标只存在 `config.json` 的 `default_target`，正文里**不留任何 mention 节点**。`@` 只是一次输入手势：`suggestion.command` 顺手清掉「粘贴旧内容」带进来的残留节点，再删除 `@ + 查询词` 并修正 `range.from/to` 偏移（不修偏移会删错位置），该事务打 `addToHistory: false` 不进撤销栈。
+
+> **旧设计（v0.4.0）已废**：当时是「正文只允许一个 mention 节点 + 底栏与编辑区双向同步」。目标属性化后，唯一性约束、`getMentionId()`、`onUpdate` 里的全量遍历快路径一起拆除。决策与取舍见 `SEND-TARGET-REDESIGN.md`。
+> 迁移：`loadNote` 在 `setContent` **之前**用 `stripLegacyMentions(tree)` 洗掉历史节点，纯数据处理、不碰编辑器。
 
 ### ⚠️ 9. 凭证加密（DPAPI）——备份触发判据必须看盘上原始值
 

@@ -77,7 +77,7 @@
 
 **主链路极短且符合产品定位**：全局快捷键唤醒 → 记录 → Ctrl+Enter 发送 → Toast"发送成功"带"查看 ↗"按钮 + 编辑区"✓ 已发送"标记。三步完成"速记→扔出去"，与中转站定位完全吻合。
 
-**mention ↔ 底栏双向同步**：单一 `resolvedTarget` 计算属性做解析入口（mention 优先于底栏默认），两个入口互相同步不分裂，选择结果实时记忆到后端 config.json。
+**目标单一真相**：`resolvedTarget` = `activeInstance`（来自 `config.json` 或本次 `@` 选择）是唯一解析入口；底栏只读它显示状态药丸，**不提供第二条选择通道**。换目标的唯一入口是正文打 `@`，选完即落盘记忆，底栏单向跟随（2026-12-08 起；此前是 mention ↔ 底栏双向同步，同一个值开了两扇门）。
 
 **弹窗无障碍做到位**：HotkeyModal 有完整 focus trap（Tab/Shift+Tab 循环）、打开记住焦点/关闭恢复焦点、`role="dialog"` + `aria-modal` + `aria-labelledby`。录制快捷键时有 pulse 边框动画 + 闪烁文字提示，Esc 取消录制。
 
