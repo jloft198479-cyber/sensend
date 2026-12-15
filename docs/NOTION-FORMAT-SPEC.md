@@ -443,7 +443,7 @@ Inline::Text { text, marks } => {
 
 **问题**：TipTap 的 language 值直传给 Notion，部分值不匹配，最常见是 `plaintext` / `text` / `txt` → Notion 要求 `plain text`（有空格）。
 
-**修复**：新增 `NOTION_LANG_MAP` 常量表，覆盖 40 个常见语言别名（如 `js→javascript`、`ts→typescript`、`cpp→c++`、`csharp→c#`、`sh/shell→bash`、`py→python`、`md→markdown` 等），查找时 `to_lowercase()` 大小写不敏感；未命中语言回落 `plain text`（Notion 纯文本枚举），不会因非法枚举被 API 拒绝。配套测试：`fix_p1_language_mapping`。实现采用常量表查表（而非 match 函数），便于后续扩展别名。
+**修复**：新增 `NOTION_LANG_MAP` 常量表，覆盖 **52 个语言别名**（如 `js→javascript`、`ts→typescript`、`cpp→c++`、`csharp→c#`、`sh/shell→shell`、`py→python`、`md→markdown` 等），查找时 `to_lowercase()` 大小写不敏感；未命中语言回落 `plain text`（Notion 纯文本枚举），不会因非法枚举被 API 拒绝。配套测试：`fix_p1_language_mapping`。实现采用常量表查表（而非 match 函数），便于后续扩展别名。
 
 ### 6.3 未来增强方向（非缺陷，按需实施）
 

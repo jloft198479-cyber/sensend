@@ -14,7 +14,7 @@
 
 | # | 不变量 | 落点 |
 |---|---|---|
-| 1 | 7 个 IPC 的命令名与参数 | `useConfig.ts` 全部 `invoke` |
+| 1 | **8 个** IPC 的命令名与参数 | `useConfig.ts` 全部 `invoke` |
 | 2 | `canSave`（名称非空 + 必填字段非空，**与测试结果无关**） | `useConfig.ts` |
 | 3 | `isDirty` 是「打开表单时的 JSON 快照 vs 当前表单」 | `useConfig.ts` |
 | 4 | `exitConfirm` 二次确认、3 秒自动回退、back 与 close 语义不同（close 不丢内容） | `ConfigWindow.vue` |
@@ -32,7 +32,7 @@
 
 | 设计值 | 落到 | 依据 |
 |---|---|---|
-| 窗口 420×580 | 不动 | `commands/platform.rs` 建窗 + 最小尺寸，不可放大 |
+| 窗口 420×580 | 不动 | `commands/platform.rs` 建窗 + `min_inner_size`；初始与最小尺寸同值，**可放大**（`resizable(true)`）|
 | 顶栏 44 | `var(--titlebar-h)` | 已有 |
 | 内容内边距 16 | `var(--space-16)` | 已有（列表与表单滚动区同值） |
 | 顶栏按钮 28 / 图标钮 28×28 | `var(--control-h-sm)` / `var(--control-h-sm)` | 已有 |
@@ -79,7 +79,7 @@
 ### S4 表单
 - 三个 `.grp` 分组：基础 / 连接凭证 / 发送方式（纯包装 div，不新增状态）。
 - 写入方式 `select` → 原生 `input[type=radio]` + `label` 分段外观（`v-model` 不变，零 JS）；原生圆点视觉隐藏后，**焦点环由 `:focus-visible + .seg-label` 承接**，否则键盘用户看不见焦点。
-- `.form-foot` 移到窗口级固定 56 高，`.edit-scroll` 承担滚动：`.edit-section` 与 `.edit-scroll` **都要 `min-height:0`**，否则 flex 子项按内容撑开、滚动失效、按钮被挤出窗口（窗口 420×580 且不可放大）。
+- `.form-foot` 移到窗口级固定 56 高，`.edit-scroll` 承担滚动：`.edit-section` 与 `.edit-scroll` **都要 `min-height:0`**，否则 flex 子项按内容撑开、滚动失效、按钮被挤出窗口（窗口初始 420×580、可放大，但内容再多也不能把按钮挤走）。
 - 测试结果拆两处：成功 → 底栏状态药丸「已连接」（`.status-pill.is-success`，与底栏目标同一个形状）；**失败 → 滚动区末尾原位置**（完整报错可读，另挂 `title` 全文）。两份各绑一份 `testResult`。
 - 平台类型 `select` 一字未动（仍带 `:disabled` 与 `@change`）。
 

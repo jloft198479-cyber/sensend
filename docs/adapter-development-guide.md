@@ -38,8 +38,8 @@
 ```rust
 PlatformTypeInfo {
     key: "platform_key".into(),        // 平台唯一标识
-    name: "显示名称".into(),             // 前端展示名称
-    color: "#2CAF68".into(),            // 主题色
+    name: "显示名称".into(),            // 前端展示名称
+    supported_modes: vec!["page".into(), "block".into()], // 支持的写入模式（单档平台只写一档）
     fields: vec![                       // 配置字段列表
         ConfigField {
             key: "token".into(),        // 字段键名
@@ -54,6 +54,9 @@ PlatformTypeInfo {
     ],
 }
 ```
+
+> 结构体字段以 `adapters/mod.rs` 为准：`{key, name, fields, supported_modes}`。
+> **没有 `color` 字段**（平台色点已于 v0.4.0 移除，现由 `types/platform.ts` 的 `PLAT_GLYPHS` + `TargetIcon` 渲染图标）。
 
 ### 2.2 字段属性说明
 
@@ -79,9 +82,11 @@ PlatformTypeInfo {
 ### 2.4 前端处理规则
 
 1. **URL 解析**：前端不做任何解析，用户粘贴原始链接，后端 `resolve_target_id()` 统一处理
-2. **写入模式**：`publish_mode` 字段控制
-   - `page`：创建子页面（默认）
+2. **写入模式**：由平台元数据的 `supported_modes` 决定（**唯一真源**），实例上的 `publish_mode` 只是个取值
+   - `page`：创建子页面
    - `block`：追加到现有页面
+   - 单档平台（如飞书只有 `block`、本地只有 `page`）在 UI 不展示选择器；后端读盘出口会按 `supported_modes` 归一非法值（旧数据 / 手改 config.json）
+   - `serde` 默认值仍是 `page`，**不要靠它当业务默认**：它只是兼容旧序列化数据
 3. **字段隐藏**：`hidden: true` 的字段不显示，但会设置 `default_value`
 
 ---
@@ -93,32 +98,40 @@ PlatformTypeInfo {
 ```
 adapters/
 ├── mod.rs           # 模块入口、公共接口、字段配置
+├── ir.rs            # TipTap JSON → IR 中间表示（所有适配器共享）
+├── markdown.rs      # IR → Markdown 导出
 ├── notion.rs        # Notion 适配器
 ├── flowus.rs        # FlowUs 适配器
 ├── lark.rs          # 飞书适配器
 ├── local.rs         # 本地文件适配器
-└── markdown.rs      # Markdown 导出工具
+└── test_helpers.rs  # 测试辅助（fixture 加载 / golden 比对，#[cfg(test)]）
 ```
 
 ### 3.2 必需常量
 
 ```rust
 const API_BASE: &str = "https://api.example.com/v1";
-const API_VERSION: &str = "2024-01-01";  // 如果平台需要版本号
+// 平台若真有一个「协议版本」值（如 Notion 的 Notion-Version），才立常量；
+// 没有就不要编：端点里带的 v2 就写进 API_BASE，不要另造日期型版本号。
+const API_VERSION: &str = "2024-01-01";
 ```
 
 ### 3.3 版本标记
 
-在 `new()` 方法中输出版本标记：
+在 `new()` 方法中输出**真实**的版本信息（供线上排障对时间线）：
 
 ```rust
 impl XxxAdapter {
     pub fn new() -> Self {
-        log::info!("[Xxx] REST API 版本 - YYYY-MM-DD");
+        // 真源：要么是实际随请求发出去的版本常量，要么是端点本身
+        log::info!("[Xxx] Notion-Version {}", NOTION_VERSION); // 例：真有版本常量
+        // log::info!("[Xxx] 端点 {}", API_BASE);              // 例：无版本概念，报端点
         Self
     }
 }
 ```
+
+> 反面案例（2026-12-15 已修）：三个适配器曾统一打印 `REST API 版本 - 2026-04-29`，那是从本模板的 `YYYY-MM-DD` 占位符直接拷过去的假值，与真实请求头（`2022-06-28`）不符，排障时会把日期当依据。
 
 ### 3.4 统一请求方法
 
@@ -187,11 +200,6 @@ pub trait PlatformAdapter: Send + Sync {
     /// 测试连接
     async fn test_connection(&self, instance: &PlatformInstance) -> Result<(), String>;
 
-    /// 探测目标类型（可选，默认返回 "page"）
-    async fn probe_type(&self, _instance: &PlatformInstance) -> Result<String, String> {
-        Ok("page".to_string())
-    }
-
     /// 追加内容（可选，默认返回不支持）
     async fn append_blocks(&self, _content: &Value, _instance: &PlatformInstance) -> Result<PublishResult, String> {
         Err("该平台不支持追加写入".into())
@@ -199,14 +207,16 @@ pub trait PlatformAdapter: Send + Sync {
 }
 ```
 
+> 接口只有这三个方法。`probe_type()` 与 `ProbeResult` 已于 2026-11-16（`2d702be`）随死命令 `probe_target` 一并删除，不要再按旧模板实现。
+
 ### 4.2 能力矩阵
 
-| 平台 | publish | append_blocks | probe_type | 特殊说明 |
-|------|---------|---------------|------------|---------|
-| Notion | ✅ | ✅ | ✅ | 支持数据库/页面 |
-| FlowUs | ✅ | ✅ | ✅ | 支持多维表/页面 |
-| 飞书 | ❌ | ✅ | ❌ | 仅支持追加文档 |
-| 本地 | ✅ | ❌ | ❌ | 创建 .md 文件 |
+| 平台 | publish | append_blocks | 特殊说明 |
+|------|---------|---------------|---------|
+| Notion | ✅ | ✅ | 支持数据库/页面（`resolve_target` 三步试探）|
+| FlowUs | ✅ | ✅ | 支持多维表/页面（官方 v2 API）|
+| 飞书 | ❌ | ✅ | 不能建页；`publish()` 实现存在但与 `append_blocks()` 同体，`supported_modes` 只写 `block` |
+| 本地 | ✅ | ❌ | 创建 .md 文件 |
 
 ### 4.3 返回值规范
 
@@ -263,7 +273,13 @@ PublishResult {
 | 有序列表 | 13 |
 | 代码块 | 14 |
 | 引用块 | 15 |
+| 待办 | 17 |
 | 分割线 | 22 |
+| 表格 | 31 |
+| 表格单元格 | 32 |
+| 引用容器 | 34 |
+
+> 上表与 `lark.rs` 顶部 `BLOCK_*` 常量一一对应；现有代码只用到 2/3/12/13/14/15/17/22/31/32/34 这些。
 
 ---
 
@@ -329,7 +345,7 @@ Err(format!("Xxx API: {}", api_error_message))
 
 | 限制 | 说明 |
 |------|------|
-| Token 类型 | MCP 授权码 |
+| Token 类型 | 集成授权码（官方 v2 REST，Bearer 鉴权）|
 | 多维表 | 支持内嵌多维表 |
 | 分批追加 | 每批最多 100 个 block |
 
@@ -401,7 +417,7 @@ Err(format!("Xxx API: {}", api_error_message))
 
 ### Q3: 如何支持数据库/多维表？
 
-1. 实现 `probe_type()` 返回目标类型
+1. 在适配器内部实现目标探测（参照 `notion.rs::resolve_target` 的三步试探：database 直查 → 子块 child_database → 浦底 Page）
 2. 在 `resolve_target()` 中判断目标类型
 3. 数据库写入时提取 schema，构造正确的字段值
 

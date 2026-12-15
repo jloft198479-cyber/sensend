@@ -1,6 +1,6 @@
 # 发送目标重设计：从「正文里的一个节点」退回「笔记的一个属性」
 
-> 日期：2026-12-08 ｜ 状态：P1 已提交（`549aea8`）／P2 已实施（未提交，交互待真机手试）／P3 已实施（拆配置页「设为当前」）｜决策人：简乐
+> 日期：2026-12-08 ｜ 状态：P1 已提交（`549aea8`）／P2 已提交（`5067be7`，交互真机手试结论未留记录）／P3 已提交（拆配置页「设为当前」）｜决策人：简乐
 > 涉及文件：[../src/App.vue](../src/App.vue)、[../src/components/FooterBar.vue](../src/components/FooterBar.vue)、[../src/composables/useEditor.ts](../src/composables/useEditor.ts)、[../src/composables/usePlatform.ts](../src/composables/usePlatform.ts)
 
 ---

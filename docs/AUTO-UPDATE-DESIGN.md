@@ -6,7 +6,7 @@
 ## 1. 架构总览
 
 ```
-启动 8s 后静默检查（24h 限频）──┐
+启动 8s 后静默检查（24h 限频；失败退避 1h）──┐
 设置菜单「检查更新」（手动）────┤
                                ▼
               useUpdater.checkUpdateAvailability()
@@ -30,7 +30,8 @@
 签名：minisign keypair（`npx tauri signer generate` 生成，2026-11-16）。
 - 公钥：tauri.conf.json `plugins.updater.pubkey`（入库）
 - 私钥：`F:\fzz-Project\9-CNB\keys\sensend-updater\sensend-updater.key`（**不入库；丢失 = 已发布用户永远收不到更新，必须备份**）
-- 构建注入：`TAURI_SIGNING_PRIVATE_KEY_PATH`（build-release.ps1 自动指向）
+- 构建注入：`TAURI_SIGNING_PRIVATE_KEY`（build-release.ps1 自动指向）。
+  > **变量名别写错**：`tauri build` 只认 `TAURI_SIGNING_PRIVATE_KEY`（值可以是私钥内容，也可以是文件路径）；`TAURI_SIGNING_PRIVATE_KEY_PATH` **仅对 `tauri signer sign` 子命令有效**，用它做构建会直接失败（本仓库 `build-release.ps1` 注释已写明此坑）。注：本文早前版本错写成了 `_PATH`，2026-12-15 已修正。
 
 ## 3. 职责分布
 
@@ -40,7 +41,7 @@
 | Rust | `lib.rs` | `tauri_plugin_updater::Builder::new().build()` 注册 |
 | 配置 | `tauri.conf.json` | `bundle.createUpdaterArtifacts: true`、plugins.updater（dialog:false，UX 自管） |
 | 能力 | `capabilities/default.json` | `updater:default` / `allow-check` / `allow-download-and-install` |
-| 前端 | `composables/useUpdater.ts` | 统一检查入口 + 状态机 + 下载进度 + 安装前善后；启动静默 24h 限频（localStorage） |
+| 前端 | `composables/useUpdater.ts` | 统一检查入口 + 状态机 + 下载进度 + 安装前善后；启动静默 24h 限频、**失败退避 1h**（成功才计入 24h 额度），`check({ timeout: 15_000 })` |
 | 前端 | `useToast.ts` | `duration<=0` 常驻 toast + `updateMessage` 原地更新（进度显示） |
 | 前端 | `useEditor.ts → flushSave` | 安装前保存笔记（doSave + 兜底等在途保存；安装器不走 app-exit-request 事件链！） |
 | UI | `FooterBar.vue` 设置菜单 | 「检查更新」入口 → emit → App.vue `manualCheck(flushSave)` |
@@ -55,7 +56,7 @@
 
 ## 5. 已知风险与待办
 
-- **真机升级闭环未跑**：需构建 0.5.0（含 updater）→ 安装 → 发 0.5.1 → 验证应用内升级。当前 0.5.0 老用户无 updater，首轮只能手动安装新版。
+- **真机升级闭环（状态未有记录）**：本条是 2026-11 的原始要求（构建 0.5.0 → 安装 → 发 0.5.1 → 验证应用内升级）。updater 已从 0.5.x 起上线，但**仓库里查不到「真的从旧版升上去过一次」的验证记录**；今后只要动 updater / 签名 / endpoints，仍需先跑一遍真机闭环再发。
 - CNB 直链免登录**未实测**（仓库未建）；文档断言公开仓库可用，建仓发版时第一时间 curl 验证。
 - `install()` 绕过 app-exit-request，故 flushSave 挂在 beforeInstall——若未来有其他退出善后，需同步在此登记。
 - 代理探测只覆盖 http(s) 代理，socks 不支持（沿用 solo 约定）。

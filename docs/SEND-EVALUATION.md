@@ -13,8 +13,8 @@
 | 原报告结论 | 现状 |
 |------|------|
 | FlowUs 表格单元格多 rich_text 丢失（P1 未修） | ✅ 已修复：cells 改为二维（一格一个 rich_text 数组，`row_cells.push(json!(rt))`），格内样式全保留且列数 = `table_width`（flowus.rs）；配套测试 `fix_p1_table_cell_keeps_all_rich_text_segments` / `table_col_count_matches_columns_not_segment_count` |
-| Notion 代码块语言映射缺失（P1 未修） | ✅ 已修复：`NOTION_LANG_MAP`（notion.rs L10-48），40 个别名、大小写不敏感、兜底纯文本，配套测试 `fix_p1_language_mapping` |
-| Notion 嵌套列表递归深度无限制（新发现） | ✅ 已修复：`map_list_item` 加 `depth` 参数，上限 2 层，第 3 层起并入父项（notion.rs L229-262），配套测试 `fix_p1_list_depth_capped_at_two` |
+| Notion 代码块语言映射缺失（P1 未修） | ✅ 已修复：`NOTION_LANG_MAP`（notion.rs），**52 个别名**、大小写不敏感、兜底纯文本，配套测试 `fix_p1_language_mapping` |
+| Notion 嵌套列表递归深度无限制（新发现） | ✅ 已修复：`map_list_item`（notion.rs）加 `depth` 参数，上限 2 层，第 3 层起并入父项，配套测试 `fix_p1_list_depth_capped_at_two` |
 | 飞书原生表格"文档滞后于代码" | ✅ 已订正：格式规范并入 `FEISHU-GUIDE.md` §5，表格已标注原生实现 |
 
 **仍待处理**（已并入 `docs/TODO.md` 统一排队）：飞书引用无 quote_container、前端表格插入入口缺失、@实例名空格正则缺陷。

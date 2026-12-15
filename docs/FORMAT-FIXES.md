@@ -1,7 +1,7 @@
 # Sensend 编辑器格式兼容性排查手册
 
 > 作者：简乐 ｜ 最近更新：2026-12-09
-> 项目：Sensend v0.4.0
+> 项目：Sensend（v0.4.0 基线，非现状；后续条目各自标注了修复版本）
 > 定位：专门记录"编辑器格式进站/出站"类问题的现象、根因、修复与排查套路，方便后续快速定位同类 bug。
 
 ---
@@ -91,7 +91,7 @@ Rust 端 IR 中间表示（src-tauri/src/adapters/ir.rs，唯一遍历点）
 
 - **现象**：代码块语言用 TipTap 原始值直传（如 `cpp`、`plaintext`），Notion 只认官方枚举（如 `c++`、`plain text`），部分语言不被识别。
 - **根因**：`notion.rs` 直接把 `language` 属性透传，无映射表。
-- **修复位置**：[notion.rs](../src-tauri/src/adapters/notion.rs) 新增 `NOTION_LANG_MAP` 常量表，覆盖 40 个别名、大小写不敏感，未知语言回落 `plain text`。
+- **修复位置**：[notion.rs](../src-tauri/src/adapters/notion.rs) 新增 `NOTION_LANG_MAP` 常量表，覆盖 **52 个别名**（以常量表为准，大小写不敏感），未知语言回落 `plain text`。
 - **测试**：`fix_p1_language_mapping`（notion.rs）。
 
 ### 1.9 出站：Notion 嵌套列表深度超限（P1，d09a413）
