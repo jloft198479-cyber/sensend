@@ -263,7 +263,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- ═══ 已配置页面列表 ═══ -->
+    <!-- ═══ 已配置发送目标列表 ═══ -->
     <div v-else key="list" class="list-section">
       <!-- [ZC-10] 当前目标状态行：**只读状态**（2026-12-08 起不再提供「设为当前」按钮）。
            改目标的唯一入口是正文打 @，那一下既完成选择也把它记进 config.json；
@@ -294,7 +294,7 @@ onMounted(() => {
           <rect x="2" y="3" width="20" height="18" rx="2"/>
           <path d="M12 8v8M8 12h8"/>
         </svg>
-        <p>还没有配置任何发送页面</p>
+        <p>还没有配置任何发送目标</p>
         <p class="empty-hint">点击下方按钮，或顶栏的「＋ 新增目标」</p>
         <!-- [ZC-12] 空态给真实动线：文案让用户去点顶栏 40px 高的按钮，不如直接给按钮 -->
         <button class="empty-action-btn" @click="openAddModal">添加第一个目标</button>

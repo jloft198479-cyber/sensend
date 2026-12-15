@@ -12,7 +12,7 @@ export function useConfig() {
   // ── 状态 ──
   const instances = ref<PlatformInstance[]>([])
   const platformTypes = ref<PlatformTypeInfo[]>([])
-  // [ZC-03] 首次加载未落地前列表区渲染骨架，而不是"还没有配置任何发送页面"
+  // [ZC-03] 首次加载未落地前列表区渲染骨架，而不是"还没有配置任何发送目标"
   // （空数组初值会被模板误读成"没有配置"——每次打开都先说一句假话的根源）
   const loaded = ref(false)
   // [ZC-10] 当前默认发送目标（instance id，null=未设置）。管理页此前唯一管不了的事
@@ -86,7 +86,7 @@ export function useConfig() {
         instances.value = listRes.value
       } else {
         console.error('加载平台实例失败:', listRes.reason)
-        useToast().error(`加载页面列表失败：${(listRes.reason as any)?.message ?? listRes.reason}`)
+        useToast().error(`加载发送目标列表失败：${(listRes.reason as any)?.message ?? listRes.reason}`)
       }
       if (targetRes.status === 'fulfilled') {
         defaultTargetId.value = targetRes.value
