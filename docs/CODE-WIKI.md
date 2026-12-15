@@ -83,7 +83,7 @@
 │  │  └─────────────────┘  │emit  │  │  hotkey/updater  │  │  │
 │  │  ┌─────────────────┐  │◀─────│  └────────┬─────────┘  │  │
 │  │  │  config 窗口   │  │      │           │             │  │
-│  │  │  (平台管理)     │  │      │  ┌────────▼─────────┐   │  │
+│  │  │  (发送目标)     │  │      │  ┌────────▼─────────┐   │  │
 │  │  └─────────────────┘  │      │  │  adapters/       │   │  │
 │  └───────────────────────┘      │  │ notion/flowus/   │   │  │
 │                                 │  │ lark/local       │   │  │
@@ -118,7 +118,7 @@ Sensend 使用 Tauri 2 的标准 IPC 通信模型：
 项目通过 URL 参数 `?page=config` 在同一前端入口（`index.html`）中区分两个窗口：
 
 - **主窗口（`main`）**：无边框、置顶、跳过任务栏、`visibleOnAllWorkspaces`，承载编辑器。关闭按钮被拦截为隐藏。
-- **配置窗口（`config`）**：有边框、置顶、`420×580`，承载平台管理界面。由主窗口触发 `open_config_window` 命令创建；**关闭请求同样被拦截为 `hide()`，窗口不销毁**（2026-11-17 整改：二次打开由冷启动变为瞬开），重新显示时后端 `emit_to("config", "config-window-shown")` 通知前端重拉数据。新建时为 `visible(false)` + builder 阶段 `background_color` 上底色，前端挂载完成后自行 `show()`，另有 500ms 后端兜底强制显示。
+- **配置窗口（`config`）**：**无边框（`decorations(false)`）+ 自绘顶栏**、置顶、`420×580`（最小尺寸同值，可放大）、任务栏可见（未设 `skipTaskbar`），承载发送目标管理界面。由主窗口触发 `open_config_window` 命令创建；**关闭请求同样被拦截为 `hide()`，窗口不销毁**（2026-11-17 整改：二次打开由冷启动变为瞬开），重新显示时后端 `emit_to("config", "config-window-shown")` 通知前端重拉数据。新建时为 `visible(false)` + builder 阶段 `background_color` 上底色，前端挂载完成后自行 `show()`，另有 500ms 后端兜底强制显示。窗口标题为 `Sensend - 发送目标`（与窗内顶栏同名）。
 
 入口判定见 [src/main.ts](../src/main.ts)：
 
@@ -176,12 +176,13 @@ sensend/
 │   ├── run-tests.bat           # 上述脚本的双击壳
 │   ├── build-release.ps1       # 打包发布：安装包 + .sig + latest.json，加 -Upload 直发 Release
 │   ├── check-tokens.mjs        # 设计门禁：禁颜色/间距字面量
-│   └── check-contrast.mjs      # 设计门禁：七主题 × 14 组色对 WCAG + 主题同构 + import 校验
+│   ├── check-contrast.mjs      # 设计门禁：七主题 × 14 组色对 WCAG + 主题同构 + import 校验
+│   └── check-docs.mjs          # 文档门禁：断链/绝对路径/版本头漂移/索引对账（含正则自检）
 │
 ├── src/                        # ── 前端源码 ──
 │   ├── main.ts                 # 入口：按 URL 参数路由 main/config
 │   ├── App.vue                 # 主窗口根组件（编辑器）
-│   ├── ConfigWindow.vue        # 配置窗口根组件（平台管理）
+│   ├── ConfigWindow.vue        # 配置窗口根组件（发送目标管理）
 │   ├── vite-env.d.ts
 │   │
 │   ├── components/             # Vue 组件
@@ -199,12 +200,14 @@ sensend/
 │   │   ├── useEditorFormat.ts  # 格式操作（粗体/标题/列表…）
 │   │   ├── useSlashCommand.ts  # 斜杠命令扩展（COMMANDS 注册表 + when 上下文限位）
 │   │   ├── listGuards.ts       # 列表结构守护（退格不劈列/嵌套回车守卫，自 solo 移植）
+│   │   ├── listScroll.ts       # 弹层滚动到可见（只滚容器自己，不碰 scrollIntoView）
 │   │   ├── useTheme.ts         # 主题注册表（SSOT）与切换逻辑（v0.4.0 新增）
 │   │   ├── usePlatform.ts      # 平台实例与发送逻辑
 │   │   ├── useConfig.ts        # 配置窗口表单状态机
 │   │   ├── useHotkey.ts        # 快捷键录制与拦截
 │   │   ├── useSentMark.ts      # 发送成功视觉标记（ProseMirror decoration，v0.4.0 新增）
-│   │   └── useToast.ts         # 全局 Toast
+│   │   ├── useUpdater.ts       # 自动更新检查/下载/安装与 24h·1h 限频
+│   │   └── useToast.ts         # 全局 Toast（success/error/warning/info 四类）
 │   │
 │   ├── types/
 │   │   └── platform.ts         # 平台相关 TS 类型与工具函数
@@ -212,11 +215,15 @@ sensend/
 │   └── styles/                 # 样式（v0.4.0 起主题组件化）
 │       ├── vars.css            # 样式唯一入口（@import base + 全部主题）
 │       ├── base.css            # 基础样式（字体/reset/非颜色变量/动画）
+│       ├── cssToken.ts         # 读设计 token 的像素值（cssPx，供弹层几何计算）
 │       ├── themes/             # 每主题一个 CSS 文件
 │       │   ├── light.css       # 草绿（浅色默认）
-│       │   ├── dark.css        # 暗夜
+│       │   ├── tianqing.css    # 天青
+│       │   ├── tech.css        # 魅蓝（科技风，冷白底）
+│       │   ├── ink.css         # 墨白
 │       │   ├── wenyi.css       # 秋珀（文艺风）
-│       │   └── tech.css        # 魅蓝（科技风，冷白底）
+│       │   ├── yeyan.css       # 夜山（深色）
+│       │   └── dark.css        # 暗夜
 │       └── editor.css          # TipTap 编辑器样式
 │
 └── src-tauri/                  # ── 后端源码（Rust）──
@@ -224,13 +231,17 @@ sensend/
     ├── Cargo.lock
     ├── build.rs                # tauri-build 构建脚本
     ├── tauri.conf.json         # Tauri 应用配置
+    ├── tauri.dev.conf.json     # 开发身份覆盖（identifier 改 .dev + 关 updater）
     ├── capabilities/
     │   └── default.json        # 窗口权限声明
     ├── icons/                  # 应用图标
+    ├── fixtures/               # TipTap 输入样例 + expected_current/<平台>/ 基准
+    ├── gen/schemas/            # Tauri 生成的 window/capability schema
     │
     └── src/
         ├── main.rs             # 二进制入口
         ├── lib.rs              # 应用主体（插件注册/托盘/窗口事件）
+        ├── memory_trim.rs      # 隐藏即瘦身（进程树工作集修剪）
         ├── security.rs         # 凭证加解密（DPAPI 用户级，enc1: 前缀密文，v0.5.x 安全加固）
         │
         ├── commands/           # ── Tauri 命令层 ──
@@ -318,7 +329,7 @@ sensend/
 
 - `vars.css`：样式唯一入口，`@import` 引入 `base.css` + 全部主题文件（v0.4.0 起）。
 - `base.css`：基础样式（字体栈、全局 reset、非颜色变量、动画），`@fontsource/dm-sans` 引入。
-- `themes/{light,dark,wenyi,tech,ink}.css`：每主题一个文件定义颜色变量，经 `data-theme` 属性切换。v0.4.0 起主题组件化，新增主题只需加文件 + `useTheme.ts` 注册表登记（**清单由脚本从目录派生并与注册表交叉校验**，见下）。
+- `themes/{light,tianqing,tech,ink,wenyi,yeyan,dark}.css`：每主题一个文件定义颜色变量，经 `data-theme` 属性切换。v0.4.0 起主题组件化，新增主题只需加文件 + `useTheme.ts` 注册表登记（**清单由脚本从目录派生并与注册表交叉校验**，见下）。
 - `editor.css`：TipTap 编辑器内容样式（标题、列表、代码块、blockquote、placeholder 等），含 `.sent-mark-badge` 发送成功标记样式（v0.4.0 新增）。
 
 **焦点环拆成两个 token**（2026-11-16 m-25）：`--focus-ring` 是**实色**（键盘焦点指示，对 `--bg` 须 ≥3:1）；`--focus-ring-soft` 是低透明度版，只用于列表选中行的内描边这类氛围层。此前两者共用一个 0.35 透明度值，实测键盘焦点对白底只有 1.42:1，等于看不见。
@@ -328,7 +339,7 @@ sensend/
 | 脚本 | 查什么 |
 |------|--------|
 | `scripts/check-tokens.mjs` | 颜色字面量（含 `.ts` 代码，仅 `useTheme.ts` 与 `themes/*.css` 作为 token 源头豁免）、字号字重白名单、间距/圆角/阴影/z-index 必须走 token |
-| `scripts/check-contrast.mjs` | 5 主题 × 14 组色对按 WCAG 2.1 复算（含焦点环 3:1）；主题清单从目录派生并与 `useTheme.ts` 交叉校验；`windowBg` 必须等于该主题 `--bg`；同名变量重复定义会报错 |
+| `scripts/check-contrast.mjs` | 七主题 × 14 组色对按 WCAG 2.1 复算（含焦点环 3:1）；主题清单从目录派生并与 `useTheme.ts` 交叉校验；`windowBg` 必须等于该主题 `--bg`；同名变量重复定义会报错 |
 
 ---
 
@@ -374,7 +385,7 @@ sensend/
 | `publish_note` | 核心：按 `publish_mode` 分发到 `publish` 或 `append_blocks` |
 | `get_default_target` | 读取后端 config.json 中记忆的默认发送目标 ID（v0.3.0 新增）|
 | `set_default_target` | 写入默认发送目标 ID 到后端 config.json（v0.3.0 新增）|
-| `get_theme` | 读取主题 ID（light/dark/wenyi/tech/ink），默认 light（v0.4.0 新增）|
+| `get_theme` | 读取主题 ID（`light`/`tianqing`/`tech`/`ink`/`wenyi`/`yeyan`/`dark`），无记录默认 `light`（v0.4.0 新增）|
 | `set_theme` | 写入主题 ID + 窗口底色到 config.json + emit `theme-updated` 通知两窗口（v0.4.0 新增）|
 
 **适配器工厂** `get_adapter(platform_type)` 根据 `platform_type` 字符串返回 `Box<dyn PlatformAdapter>`。
@@ -413,7 +424,7 @@ sensend/
 - **`PlatformInstance`**：用户配置的平台实例结构（id/name/platform_type/token/token2/target_id/publish_mode）。
 - **`PlatformTypeInfo` / `ConfigField`**：平台类型元数据，驱动前端表单动态渲染；`supported_modes` 下发各平台支持的写入模式，是「写入方式」显隐与归一的唯一依据。
 - **`PlatformAdapter` trait**：统一适配器接口（见 [6.1](#61-platformadapter-trait)）。
-- **`PublishResult` / `ProbeResult`**：发布与探测结果。
+- **`PublishResult`**：发送结果（`success` / `message` / `url`）。
 - **`get_platform_types()`**：返回四种平台的字段定义。
 - **`resolve_target_id(platform_type, raw)`**：从 URL 或纯文本提取平台 ID（分发到 `resolve_notion_id` / `resolve_flowus_id` / `LarkAdapter::resolve_lark_id`）。
 
@@ -446,7 +457,7 @@ IR → Markdown 文本转换，供 `local.rs` 等适配器复用（TipTap 解析
 
 ### 6.1 `PlatformAdapter` trait
 
-[adapters/mod.rs](../src-tauri/src/adapters/mod.rs#L116-L130) 定义统一接口：
+[adapters/mod.rs](../src-tauri/src/adapters/mod.rs#L143-L161) 定义统一接口（只有三个方法；`probe_type` / `ProbeResult` 已于 2026-11-16 `2d702be` 随死命令 `probe_target` 一并删除）：
 
 ```rust
 #[async_trait]
@@ -454,34 +465,35 @@ pub trait PlatformAdapter: Send + Sync {
     async fn publish(&self, content: &Value, instance: &PlatformInstance)
         -> Result<PublishResult, String>;
     async fn test_connection(&self, instance: &PlatformInstance) -> Result<(), String>;
-    async fn probe_type(&self, _instance: &PlatformInstance) -> Result<String, String> { Ok("page".into()) }
+
+    /// 追加内容到已有页面（默认不支持，各适配器按需覆盖）
     async fn append_blocks(&self, _content: &Value, _instance: &PlatformInstance)
         -> Result<PublishResult, String> { Err("该平台不支持追加写入".into()) }
 }
 ```
 
-- `publish`：创建新子页面（page 模式）。
+- `publish`：创建新子页面（page 模式）。飞书的实现与 `append_blocks` 同体（平台只有追加能力）。
 - `append_blocks`：追加到已有页面（block 模式），默认不支持。
-- `probe_type`：探测目标类型，默认 `"page"`。
 - `test_connection`：测试连通性。
 
 ### 6.2 前端 Composables
 
 #### `useSensendEditor(instances, platformTypes)` — [useEditor.ts](../src/composables/useEditor.ts)
 
-编辑器核心。返回 `editor/saveStatus/wordCount/getMentionId/setOnMentionChange/markSent`（`charCount` 于 2026-11-16 作为死代码删除，界面只显示字数；`setMention` 随底栏改只读于 2026-12-08 删除）。
+编辑器核心。返回 `editor/saveStatus/wordCount/setOnTargetChange/markSent/noteLoadFailed/retryLoadNote/saveNow/flushSave`（`charCount` 于 2026-11-16 作死代码删除；`setMention` 随底栏改只读于 2026-12-08 删除；`getMentionId` / `setOnMentionChange` 随「目标不进正文」一并拆除）。
 
 关键内部逻辑：
 - **TipTap 初始化**：`StarterKit` + `Placeholder` + `Mention`（自定义 `renderHTML`、`suggestion` 配置）+ `TableKit`（表格扩展，v0.2.0 起）+ `SentMarkExtension`（发送成功标记，v0.4.0 新增）。
-- **mention 唯一性**：`suggestion.command` 在插入新 mention 前先删除所有旧 mention，并修正 range 偏移。
+- **mention 唯一性**：`suggestion.command` 先清掉正文里可能残留的 `mention` 节点（仅来自粘贴旧内容），再修正 range 偏移删除 `@+查询词`。
 - **mention 渲染**：基于 `tippy.js` + `VueRenderer(MentionList)`，根据剩余空间自动判断向上/向下弹出。
-- **自动保存**：`onUpdate` 触发防抖 800ms → `doSave` → `invoke('save_note')`。`doSave` 内置 `saveStatus === 'saving'` 并发守卫（v0.4.0 新增）。
-- **退出前保存**：监听 `app-exit-request` 事件，仅在 `saveStatus === 'unsaved'` 时执行 `doSave`（v0.4.0 优化，避免重复写入）。
+- **自动保存**：`onUpdate` 触发防抖 800ms → `doSave` → `invoke('save_note')`。并发控制是 **`inFlightSave` 串行等待**（不是只看 `saveStatus === 'saving'`：打字会把状态改回 `unsaved`，只靠状态守卫会被绕过，而两次 save 共用临时文件会交错损坏）。
+- **退出前保存**：监听 `app-exit-request` → **无条件** `doSave` + 兜底等 `inFlightSave`（不按状态判断：防抖定时器已取消，此时不存就永久丢末次编辑）。
+- **读取闸门**：`noteLoadReady` 未置位前一律不写盘（读失败 / 加载中都锁着），避免空文档覆盖原笔记。
 - **字数统计**：中文按字符计、英文按单词计。
 
 #### `usePlatform()` — [usePlatform.ts](../src/composables/usePlatform.ts)
 
-平台实例管理与发送。返回 `instances/activeInstanceId/platformTypes/isSending/selectTarget/openConfigWindow/publishNote/reloadInstances`。
+平台实例管理与发送。返回 `instances/activeInstanceId/platformTypes/isSending/activeInstance/selectTarget/openConfigWindow/publishNote/reloadInstances`。
 
 关键逻辑：
 - `publishNote(editorValue, overrideTargetId)`：返回 `Promise<boolean>`，发送成功返回 true。`stripMentions` 只作兜底（粘贴旧 HTML 才可能有节点）→ `invoke('publish_note')` → 成功 Toast 带「查看 ↗」按钮 → 记忆目标到后端 `config.json`。App.vue 在成功时调用 `markSent(editor)` 显示已发送标记。
@@ -506,20 +518,24 @@ pub trait PlatformAdapter: Send + Sync {
 
 #### `useToast()` — [useToast.ts](../src/composables/useToast.ts)
 
-模块级单例 Toast 队列，提供 `success/error/info/remove`，自动定时移除。
+模块级单例 Toast 队列，四类语义：`success` / `error` / `warning` / `info`，另有 `remove` / `updateMessage`。
+
+时长口径：`success` 3000、`error` / `warning` 4000、`info` 2500（ms）；**`duration <= 0` = 常驻**，由调用方自己 `remove`（下载进度用 `info(msg, 0)` + `updateMessage` 原地刷新）。
 
 ### 6.3 关键后端函数
 
 | 函数 | 位置 | 说明 |
 |------|------|------|
-| `resolve_target_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L143) | 平台 ID 解析分发 |
-| `resolve_notion_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L160) | 从右向左扫描 32 位 hex，兼容 UUID 格式 |
-| `NotionAdapter::resolve_target` | [notion.rs](../src-tauri/src/adapters/notion.rs#L261) | 三步试探：直接查 Database → 查子块 child_database → 兜底 Page |
-| `NotionAdapter::extract_schema_from_properties` | [notion.rs](../src-tauri/src/adapters/notion.rs#L234) | 提取 title 列与 date 列名 |
-| `LarkAdapter::get_tenant_token` | [lark.rs](../src-tauri/src/adapters/lark.rs#L92) | App ID+Secret 换租户 token |
-| `LarkAdapter::resolve_document_id` | [lark.rs](../src-tauri/src/adapters/lark.rs#L220) | wiki URL → document_id（调用 `/wiki/v2/spaces/get_node`）|
+| `resolve_target_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L165) | 平台 ID 解析分发 |
+| `resolve_notion_id` | [mod.rs](../src-tauri/src/adapters/mod.rs#L183) | 只取 URL 最后一段，从左向右找第一个「去连字符恰 32 位 hex」子串（兼容 UUID / 尾斜杠 / id 后跟 slug）|
+| `NotionAdapter::resolve_target` | [notion.rs](../src-tauri/src/adapters/notion.rs#L343) | 三步试探：直接查 Database → 查子块 child_database → 兜底 Page |
+| `NotionAdapter::extract_schema_from_properties` | [notion.rs](../src-tauri/src/adapters/notion.rs#L316) | 提取 title 列与 date 列名 |
+| `LarkAdapter::get_tenant_token` | [lark.rs](../src-tauri/src/adapters/lark.rs#L100) | App ID+Secret 换租户 token |
+| `LarkAdapter::resolve_document_id` | [lark.rs](../src-tauri/src/adapters/lark.rs#L262) | wiki URL → document_id（调用 `/wiki/v2/spaces/get_node`）|
 | `tiptap_to_markdown` | [markdown.rs](../src-tauri/src/adapters/markdown.rs#L9) | TipTap JSON → Markdown 文本 |
 | `extract_title` | [markdown.rs](../src-tauri/src/adapters/markdown.rs#L24) | 提取文档标题（前 18 字）|
+
+> 行号会漂：只当导航用；定位以符号名（`grep -n "fn 名称"`）为准。
 
 ---
 
@@ -535,15 +551,19 @@ TipTap onUpdate
    │
    ├─► saveStatus = 'unsaved'
    ├─► autoSave() ── 防抖 800ms ──► doSave()
-   ├─► updateWordCount()
-   └─► onTargetChange(instanceId)  // 通知 App.vue 写目标并落盘
-                                    │
-                                    ▼
+   └─► scheduleWordCount() ── 防抖 300ms ──► updateWordCount()
+
+选目标（@ 列表选中，与上述无关）：
+   suggestion.command ─► onTargetChange(id) ─► App.vue selectTarget()
+                       ─► invoke('set_default_target') 落盘
+
                          doSave: invoke('save_note', { content: JSON.stringify(getJSON()) })
                                     │
                                     ▼
                           后端写 app_data_dir/note.json
 ```
+
+> 2026-12-08 起 `onUpdate` 里**不再**遍历文档找 `mention`（目标不落正文），自动保存链路只剩“保存 + 字数”两件事，选目标走独立的事件回调。
 
 ### 7.2 `@` 目标选择机制
 
@@ -597,9 +617,11 @@ publishNote(editor, resolvedTargetId)
 |--------|---------|--------|
 | 唤醒（默认 `Alt+Shift+F`） | 后端 `tauri-plugin-global-shortcut` | 系统全局 |
 | 发送（默认 `Control+Enter`） | 前端 `document.keydown` | 编辑器聚焦时 |
-| `Esc` | 前端 | 隐藏窗口 / 关闭弹窗 |
+| `Esc` | 前端 | **只管弹层**：关 `@` 列表 / 斜杠命令弹层、取消快捷键录制、关快捷键设置窗；**不会隐藏主窗** |
 
-唤醒快捷键在 `lib.rs::setup` 中通过 `init_hotkeys` 注册，按下时切换主窗口可见性。
+> 主窗隐退只有三条路：顶栏关闭钮（`hide_window`）、唤醒快捷键再按一次（toggle）、托盘菜单。曾有一版文档写「Esc 隐藏窗口」，但源码从未实现——2026-12-15 已按源码修正文档。
+
+唤醒快捷键在 `lib.rs::setup` 中通过 `init_hotkeys` 注册，按下时**切换**主窗口可见性。
 
 ### 7.5 配置窗口更新广播
 
@@ -632,11 +654,13 @@ publishNote(editor, resolvedTargetId)
 | `@tiptap/extension-table` | 表格扩展（TableKit，v0.2.0 起）|
 | `@tiptap/markdown` | Markdown 解析/序列化扩展 |
 | `@tiptap/extension-placeholder` | 空内容占位 |
+| `@tiptap/extension-task-list` / `@tiptap/extension-task-item` | 待办清单 |
 | `tippy.js` | Mention 下拉弹层 |
 | `@tauri-apps/api` | Tauri IPC（invoke/listen）|
 | `@tauri-apps/plugin-dialog` | 文件夹选择对话框 |
 | `@tauri-apps/plugin-global-shortcut` | 快捷键（前端类型）|
 | `@tauri-apps/plugin-opener` | `openUrl` 打开链接 |
+| `@tauri-apps/plugin-updater` | 应用内自动更新（check / download / install）|
 | `@fontsource/dm-sans` | UI 字体（离线）|
 
 **开发时**：`@tauri-apps/cli`、`@vitejs/plugin-vue`、`typescript`、`vite`、`vue-tsc`。
@@ -651,6 +675,7 @@ publishNote(editor, resolvedTargetId)
 | `tauri-plugin-single-instance` | 单实例保护 |
 | `tauri-plugin-dialog` | 文件夹选择 |
 | `tauri-plugin-global-shortcut` | 全局快捷键 |
+| `tauri-plugin-updater` | 应用内自动更新（签名验证 + 下载安装）|
 | `reqwest` 0.12 (rustls-tls, json) | HTTP 客户端 |
 | `tokio` 1 (full) | 异步运行时 |
 | `serde` / `serde_json` | 序列化 |
@@ -658,6 +683,8 @@ publishNote(editor, resolvedTargetId)
 | `chrono` | 时间戳生成 |
 | `open` | 跨平台打开目录 |
 | `winreg` 0.55 | Windows 注册表（平台检测）|
+| `windows-sys` 0.52 | Windows 原生 API（DPAPI 加解密、进程工作集修剪）|
+| `base64` 0.21 | 密文编码（`enc1:` 前缀密文载体）|
 | `log` | 日志 |
 | `tauri-plugin-log` 2 | 日志后端：文件滚动落盘（release）+ stdout（dev），接入后 `log::` 调用才真正有输出 |
 
@@ -739,8 +766,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -N
 | 脚本 | 说明 |
 |------|------|
 | `npm run dev` | 仅启动 Vite 开发服务器 |
-| `npm run build` | `npm run check`（token 门禁 + 对比度门禁）`&& vue-tsc --noEmit && vite build` |
-| `npm run check` | 只跑两道设计门禁（`check:tokens` + `check:contrast`） |
+| `npm run build` | `npm run check`（token + 对比度 + 文档三道门禁）`&& vue-tsc --noEmit && vite build` |
+| `npm run check` | 三道门禁：`check:tokens` + `check:contrast` + `check:docs` |
 | `npm run preview` | Vite 预览构建产物 |
 | `npm run tauri` | 透传 tauri CLI（**需已加载 M 盘环境，别裸跑**） |
 
@@ -754,7 +781,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -N
 
 ### 9.6 权限声明（`capabilities/default.json`）
 
-授权 `main` 与 `config` 两个窗口：`core:default`、`core:window:allow-start-dragging`、`core:window:allow-set-always-on-top`、`opener:default`、`dialog:default`。
+授权 `main` 与 `config` 两个窗口共 10 项：
+
+- `core:default`
+- `core:window:allow-start-dragging` / `allow-set-always-on-top` / `allow-show` / `allow-close`
+- `opener:default`、`dialog:default`
+- `updater:default`、`updater:allow-check`、`updater:allow-download-and-install`
+
+> `allow-show` 是两窗口「先隐藏建窗、挂载后自行 show」的前提；`allow-close` 是自绘关闭钮的前提（Tauri 层面 close 会被拦成 hide）。
 
 ### 9.7 Vite 配置要点（`vite.config.ts`）
 
@@ -786,13 +820,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -N
 - `hotkey_show`：唤醒快捷键字符串。
 - `hotkey_send`：发送快捷键字符串。
 - `default_target`：上次发送/选择的平台实例 ID，用于启动时恢复默认目标（v0.3.0 起从 localStorage 迁移至此）。
-- `theme`：主题 ID（`light`/`dark`/`wenyi`/`tech`/`ink`），默认 `light`（v0.4.0 新增）。
+- `theme`：主题 ID（`light`/`tianqing`/`tech`/`ink`/`wenyi`/`yeyan`/`dark`），无记录默认 `light`（v0.4.0 新增）。
+- `theme_bg`：该主题的原生窗口底色（`#rrggbb`），切主题时由前端一并写入；后端 `stored_window_bg` 读它给两个窗口上底色，防启动闪白/闪黑。
 
 > **凭证加密（v0.5.x 安全加固）**：加解密只发生在 `commands/platform.rs` 的存/读边界——保存实例或授权码时加密落盘，读取时解密，业务层与前端全程拿明文内存值。旧明文兼容读取；启动时 `migrate_credentials_at_startup` 幂等迁移残留明文，首次迁移前备份整份 `config.json` → `config.json.bak`（可回滚）。**明文备份不会长期留存**：迁移写盘后回读校验（可解析 + 至少一个凭证 + 每个凭证都能解密）通过即当场删除；历史遗留的 `config.json.pre-encrypt-backup` 一并纳入同一清理名单（`PLAINTEXT_BACKUPS`）。校验不通过（配置损坏 / 跨机解不开 / 仍有明文 / 无凭证）则保留备份并 warn，等下个启动周期再试。密文绑死「本机 + 当前 Windows 账户」，拷到别处无法解密（错误提示引导重新填写授权码）。
 
 ### 10.3 前端 localStorage
 
-> v0.3.0 起，默认发送目标已迁移到后端 `config.json`，前端不再使用 localStorage 存储业务数据。
+> v0.3.0 起，**业务数据**（默认发送目标等）已迁到后端 `config.json`。localStorage 只留下三个非业务键：
+
+| 键 | 用途 | 位置 |
+|---|---|---|
+| `sensend:theme` | 上次主题 id，供启动前**同步上色**（无 IPC、无闪色）。两窗口不共享，管理窗首开可能闪一次浅色，但后端的窗口底色已经补上 | `useTheme.ts` |
+| `last-auto-update-check-at` | 自动更新限频计数器（`{at, ok}`，失败退避 1h） | `useUpdater.ts` |
+| `sensend-default-target` | **旧版迁移残留**：只读不写，后端读不到 `default_target` 时兼它一次 | `usePlatform.ts` |
 
 ---
 
@@ -805,24 +846,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1 -N
 1. **新增适配器文件** `src-tauri/src/adapters/yuque.rs`：
    - 定义 `pub struct YuqueAdapter;`
    - `impl YuqueAdapter` 实现内部 HTTP 请求、TipTap→平台 blocks 转换、目标解析等。
-   - `#[async_trait] impl PlatformAdapter for YuqueAdapter`：实现 `publish`、`test_connection`，按需实现 `probe_type`、`append_blocks`。
+   - `#[async_trait] impl PlatformAdapter for YuqueAdapter`：必须实现 `publish`、`test_connection`，按需覆写 `append_blocks`（默认返回「不支持追加写入」）。
 
-2. **注册模块**：在 [adapters/mod.rs](../src-tauri/src/adapters/mod.rs) 末尾 `pub mod yuque;`，并在 `get_platform_types()` 中添加 `PlatformTypeInfo`（定义 `key/name/color/fields`）。
+2. **注册模块**：在 [adapters/mod.rs](../src-tauri/src/adapters/mod.rs) 末尾 `pub mod yuque;`，并在 `get_platform_types()` 中添加 `PlatformTypeInfo`（定义 `key` / `name` / `fields` / `supported_modes`）。**`supported_modes` 是能力开关的唯一真源**：单档平台（如只有追加）必须只写一档，前端据此隐藏「发送方式」并把旧档位归一。
 
-3. **工厂分发**：在 [commands/platform.rs](../src-tauri/src/commands/platform.rs#L25) 的 `get_adapter` 中添加 `"yuque" => Ok(Box::new(adapters::yuque::YuqueAdapter::new()))`。
+3. **工厂分发**：在 [commands/platform.rs](../src-tauri/src/commands/platform.rs#L95) 的 `get_adapter` 中添加 `"yuque" => Ok(Box::new(adapters::yuque::YuqueAdapter::new()))`。
 
 4. **ID 解析**（可选）：若平台 URL 需特殊解析，在 `resolve_target_id` 中增加分支。
 
 ### 11.2 前端
 
-- 通常无需改动。前端表单由后端 `get_platform_types()` 返回的 `ConfigField` 元数据驱动动态渲染，平台色点由 `ConfigField.color` 决定。
+- 通常无需改动。前端表单由后端 `get_platform_types()` 返回的 `ConfigField` 元数据驱动动态渲染；平台图标由 `types/platform.ts` 的 `PLAT_GLYPHS` / `TargetIcon` 决定（未知平台回退首字母）。
 - 仅当需要平台特定 UI 行为时才需修改 `useConfig.ts` 或 `ConfigWindow.vue`。
 
 ### 11.3 适配器实现要点
 
 - **HTTP 客户端**：复用 `super::http_client()`，避免重复创建。
 - **错误处理**：返回 `Result<_, String>`，错误消息会经前端 `friendlyError` 转译。
-- **分块追加**：Notion/FlowUs 单次限制 100 块，飞书限制 50 块，需 `chunks(N)` 分批。
+- **分块追加**：Notion/FlowUs 单次限制 100 块，飞书平铺 50 块（嵌套/表格走 descendant API，单次 1000 块），需 `chunks(N)` 分批。
 - **标题提取**：复用 `markdown::extract_title(content)`。
 - **日志**：使用 `log::info!` / `log::debug!`，便于调试。
 
