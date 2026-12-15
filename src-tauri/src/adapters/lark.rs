@@ -82,7 +82,8 @@ pub struct LarkAdapter;
 
 impl LarkAdapter {
     pub fn new() -> Self {
-        log::info!("[Lark] REST API 版本 - 2026-04-29");
+        // 飞书开放平台无版本号概念（版本体现在 URL 本身），如实报端点
+        log::info!("[Lark] 端点 {}", FEISHU_BASE);
         Self
     }
 

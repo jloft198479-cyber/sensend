@@ -9,6 +9,26 @@ use crate::security;
 
 // ── Store 辅助 ──
 
+/// 把 `publish_mode` 归一到该平台支持的档位。
+///
+/// SSOT：档位唯一依据是 `adapters::get_platform_types().supported_modes`。
+/// 旧数据 / 手改 config.json 可能带着平台并不支持的档（典型：飞书写成 "page"、
+/// 本地文件夹写成 "block"），`publish_note` 只按字符串分派、不校验合法性，
+/// 于是会把「追加」错派到 `publish` 路径（或反之）。在**读盘出口**收口，
+/// 让 UI 列表、发送分派、下次保存拿到的都是合法档。
+/// 平台未知、或元数据未下发 supported_modes 时原样返回（不擅自改写未知平台）。
+fn clamp_publish_mode(platform_type: &str, mode: &str) -> String {
+    let modes = adapters::get_platform_types()
+        .into_iter()
+        .find(|t| t.key == platform_type)
+        .map(|t| t.supported_modes)
+        .unwrap_or_default();
+    if modes.is_empty() || modes.iter().any(|m| m == mode) {
+        return mode.to_string();
+    }
+    modes[0].clone()
+}
+
 /// 读取实例列表并解密凭证（旧版明文兼容：无 enc1: 前缀原样返回）
 fn get_instances_from_store(app: &AppHandle) -> Result<Vec<PlatformInstance>, String> {
     let store = app.store("config.json").map_err(|e| e.to_string())?;
@@ -19,6 +39,7 @@ fn get_instances_from_store(app: &AppHandle) -> Result<Vec<PlatformInstance>, St
             for inst in &mut instances {
                 inst.token = security::unprotect(&inst.token)?;
                 inst.token2 = security::unprotect(&inst.token2)?;
+                inst.publish_mode = clamp_publish_mode(&inst.platform_type, &inst.publish_mode);
             }
             Ok(instances)
         }
@@ -102,7 +123,7 @@ pub async fn open_config_window(app: AppHandle) -> Result<(), String> {
     };
 
     tauri::WebviewWindowBuilder::new(&app, "config", config_url)
-        .title("Sensend - 平台管理")
+        .title("Sensend - 发送目标")
         .inner_size(420.0, 580.0)
         .min_inner_size(420.0, 580.0)
         .position(main_pos.x as f64 + 40.0, main_pos.y as f64 + 60.0)
@@ -541,6 +562,23 @@ pub async fn set_theme(app: AppHandle, theme: String, window_bg: String) -> Resu
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// `publish_mode` 必须归一到平台实际支持的档位（SSOT：supported_modes）。
+    /// 回归背景：旧数据 / 手改 config.json 会带着非法档，后端只按字符串分派，
+    /// 会把「追加」错派到 publish 路径（飞书两者同体，本地则直接报错）。
+    #[test]
+    fn publish_mode_clamped_to_supported_mode() {
+        // 单档平台：任何偏移都拉回它唯一的一档
+        assert_eq!(clamp_publish_mode("lark", "page"), "block", "飞书只有追加档");
+        assert_eq!(clamp_publish_mode("local", "block"), "page", "本地只有子页面档");
+        // 双档平台：合法值原样保留，非法值落到第一档（page）
+        assert_eq!(clamp_publish_mode("notion", "block"), "block");
+        assert_eq!(clamp_publish_mode("notion", "page"), "page");
+        assert_eq!(clamp_publish_mode("notion", "weird"), "page");
+        assert_eq!(clamp_publish_mode("flowus", "block"), "block");
+        // 未知平台：元数据缺失时不擅自改写（宁可原样，也不猜它的档位）
+        assert_eq!(clamp_publish_mode("yuque", "page"), "page");
+    }
 
     /// 零凭证（空文档 / 只有主题）绝不能算"已全密文"：
     /// 它是 config.json 被读空或重置后的形态，恰恰最需要保留明文备份。

@@ -87,7 +87,7 @@ pub fn get_platform_types() -> Vec<PlatformTypeInfo> {
             name: "FlowUs".into(),
             supported_modes: vec!["page".into(), "block".into()],
             fields: vec![
-                ConfigField { key: "token".into(), label: "授权码".into(), hint: "FlowUs MCP 授权码".into(), secret: true, hidden: false, browse: false, default_value: None, optional: false },
+                ConfigField { key: "token".into(), label: "授权码".into(), hint: "FlowUs 集成授权码（官方 v2 API）".into(), secret: true, hidden: false, browse: false, default_value: None, optional: false },
                 ConfigField { key: "target_id".into(), label: "目标页面".into(), hint: "粘贴页面链接，自动解析 ID".into(), secret: false, hidden: false, browse: false, default_value: None, optional: false },
             ],
         },

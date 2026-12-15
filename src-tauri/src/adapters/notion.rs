@@ -63,7 +63,9 @@ enum TargetType {
 
 impl NotionAdapter {
     pub fn new() -> Self {
-        log::info!("[Notion] REST API 版本 - 2026-04-29");
+        // 版本标记只报**真实**的协议版本：请求头固定 "2022-06-28"（NOTION_VERSION），
+        // 此前这里写死的是一个占位日期，与真实请求头不符，排障时会把人带偏
+        log::info!("[Notion] Notion-Version {}", NOTION_VERSION);
         Self
     }
 

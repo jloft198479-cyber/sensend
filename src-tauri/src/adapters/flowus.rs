@@ -20,7 +20,8 @@ enum TargetType {
 
 impl FlowUsAdapter {
     pub fn new() -> Self { 
-        log::info!("[FlowUs] REST API 版本 - 2026-04-29");
+        // 官方 v2 端点没有「日期型版本号」：版本就是路径里的 v2，如实报出即可
+        log::info!("[FlowUs] 端点 {}", API_BASE);
         Self 
     }
 
