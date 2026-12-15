@@ -27,7 +27,10 @@ npm-debug.log*
 
 # Tauri
 src-tauri/WixTools/
-src-tauri/Cargo.lock
+# 注：src-tauri/Cargo.lock 是**入库**文件（发版脚本靠它同步版本），不要加回忽略列表
+
+# 环境变量未展开的越界产物（曾出现 %SystemDrive%\ProgramData\... 这类目录）
+%SystemDrive%/
 
 # Temporary
 *.tmp

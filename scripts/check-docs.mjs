@@ -14,16 +14,35 @@ const readme = fs.readFileSync(path.join(docsDir, 'README.md'), 'utf8');
 const errors = [];
 const linkRe = /\[[^\]]*\]\(([^)\s]+)\)/g;
 
+// 版本头正则（放宽版）+ 自检：闸自己写错也得能被发现，否则"绿"毫无意义
+const VERSION_HEAD = /版本[^\n]{0,12}?v?(\d+\.\d+\.\d+)/;
+const VERSION_SELFTEST = [
+  ['版本头对齐 v9.9.9', true],
+  ['> 版本：v9.9.9（随主线）', true],
+  ['> 版本：v0.4.0（基线版本，非现状）', true],
+  ['> 项目：Sensend v0.4.0', false],
+  ['Notion API 版本：2022-06-28', false],
+];
+for (const [line, shouldHit] of VERSION_SELFTEST) {
+  if (VERSION_HEAD.test(line) !== shouldHit) {
+    console.error(`check-docs 自检失败：版本头正则对「${line}」判定错误（应为 ${shouldHit}）`);
+    process.exit(1);
+  }
+}
+
 for (const file of docs) {
   const full = path.join(docsDir, file);
   const text = fs.readFileSync(full, 'utf8');
   const lines = text.split(/\r?\n/);
 
-  // 1) 版本头：写了 版本：vX.Y.Z 且与 package.json 不一致时，该行必须标「基线」
-  const vline = lines.slice(0, 15).find((l) => /版本[:：]\s*v?\d+\.\d+\.\d+/.test(l));
-  const vm = vline && vline.match(/版本[:：]\s*v?(\d+\.\d+\.\d+)/);
-  if (vm && vm[1] !== pkg.version && !/基线/.test(vline)) {
-    errors.push(`${file} 头部版本 v${vm[1]} ≠ package.json v${pkg.version}，且未标注「基线」`);
+  // 1) 版本头：头部 15 行内出现「版本 … vX.Y.Z」且与 package.json 不一致时，该行必须标「基线」
+  //    2026-12-15：原来只认「版本：」，于是文档索引里的「…（版本头对齐 v0.5.6）」整条漏检
+  //    （实际已漂两个版本）。放宽到「版本 + 12 字以内 + vX.Y.Z」，覆盖「版本头对齐 / 版本基线」等变体；
+  //    仍要求带「基线」才豁免，不给历史文档逼着改假版本号。
+  const vline = lines.slice(0, 15).find((l) => VERSION_HEAD.test(l));
+  const vm0 = vline && vline.match(VERSION_HEAD);
+  if (vm0 && vm0[1] !== pkg.version && !/基线/.test(vline)) {
+    errors.push(`${file} 头部版本 v${vm0[1]} ≠ package.json v${pkg.version}，且未标注「基线」`);
   }
 
   // 2) 索引对账：README 之外每篇都必须在 README 里出现
