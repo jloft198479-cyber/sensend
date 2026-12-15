@@ -183,15 +183,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\build-release.ps1"
 
 ### ⚠️ 4. 飞书 wiki URL 需要两步解析
 
-飞书 wiki 链接（含 `/wiki/`）不能直接当 document_id 用，需要先调 `/wiki/v2/spaces/get_node` 把 `node_token` 换成 `obj_token`（真正的 document_id）。代码在 `lark.rs` L220-L258。
+飞书 wiki 链接（含 `/wiki/`）不能直接当 document_id 用，需要先调 `/wiki/v2/spaces/get_node` 把 `node_token` 换成 `obj_token`（真正的 document_id）。代码在 `lark.rs` 的 `resolve_document_id`。
 
-### ⚠️ 5. 飞书仅追加模式——不支持创建新文档
+### ⚠️ 5. 飞书只开放「追加」一档
 
-飞书适配器是唯一不支持 `publish`（创建新页面）的适配器，只支持 `append_blocks`（追加到已有文档）。前端表单中飞书的写入模式选择被隐藏。
+飞书适配器实现了 `PlatformAdapter` 全部必需方法，但 `publish()`（创建新页面）与 `append_blocks()`（追加到已有文档）**内部同体**——都是先 `resolve_document_id` 再把块追加进文档。前端表单里飞书的写入模式选择是隐藏的（`supported_modes = ["block"]`）。
 
-### ⚠️ 6. 表格功能是半成品——前端无入口
+**为什么不给「创建新页面」**：飞书官方有创建文档接口（`POST /docx/v1/documents`），但**不支持带内容创建**，必须先建空文档再写块（两步）；且 `tenant_access_token` 只能建在应用自己创建的文件夹里。产品是「速记完就发走」，每发一条多出一篇独立文档会变成文档垃圾场，故不做。
 
-后端四平台适配器都有表格转换逻辑，编辑器也注册了 TableKit，粘贴表格（HTML/GFM）能正常解析和显示。但**前端没有"插入表格"按钮**，用户无法手动创建表格。详见 `TODO.md`。
+### ⚠️ 6. 表格：入口已有，但不是按钮
+
+后端四平台适配器都有表格转换逻辑，编辑器也注册了 TableKit，粘贴表格（HTML/GFM）能正常解析和显示。手动建表入口已于 v0.5.3 补齐：斜杠命令（`/`）现有 10 条，其中 **6 条是表格**——插入 3×3 带表头表格 + 表内加行/删行/加列/删列/删表（`useSlashCommand.ts` 的 `COMMANDS`，`TABLE_INIT` 为尺寸单一真源），其余 4 条为引用/无序/有序/待办。
+
+仍需知道的边界：**入口只有 `/`，没有工具栏按钮**（不知道的人会以为不能建表）；表格内不能再套表格（`when` 已排除）；单元格内不能再插表格。
 
 ### ⚠️ 7. Notion resolve_target 三步试探法
 

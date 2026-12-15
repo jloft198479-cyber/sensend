@@ -420,7 +420,7 @@ TipTap JSON → ir.rs::parse()（唯一遍历点）→ IR Block 序列 → lark.
 | 限流 | 3 req/s + 3 并发/s/文档 | 3 req/s | 均已退避重试 2 次 |
 | 批量上限 | 50 blocks/请求 | 100 blocks/请求 | 飞书更严格 |
 | 鉴权 | app_id+secret → tenant_token | API Key | 飞书多一步 token 获取 |
-| 文档模式 | 仅追加 | 追加 + 创建页面 | 飞书不支持创建新文档 |
+| 文档模式 | 仅追加 | 追加 + 创建页面 | 飞书**有**创建文档接口（`POST /docx/v1/documents`），但不支持带内容创建，必须「建空文档 → 再写块」两步；Sensend 只实现追加 |
 
 ### 5.8 测试覆盖现状
 
