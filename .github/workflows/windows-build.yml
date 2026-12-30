@@ -10,9 +10,6 @@ on:
           - test
           - release
         default: test
-  push:
-    tags:
-      - "v*"
 
 permissions:
   contents: write
@@ -56,7 +53,7 @@ jobs:
           workflowArtifactNamePattern: Sensend-TEST-[version]-[platform]-[arch]
 
       - name: Build and publish signed release
-        if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'release') || startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'release'
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
