@@ -1,0 +1,77 @@
+name: Windows Cloud Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = separate test program; release = signed installer and GitHub release"
+        type: choice
+        options:
+          - test
+          - release
+        default: test
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend packages
+        run: npm ci
+
+      - name: Build isolated test program
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'test'
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          CI: "true"
+        with:
+          projectPath: .
+          args: --no-bundle --config src-tauri/tauri.dev.conf.json
+          uploadPlainBinary: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: Sensend-TEST-[version]-[platform]-[arch]
+
+      - name: Build and publish signed release
+        if: (github.event_name == 'workflow_dispatch' && inputs.mode == 'release') || startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          CI: "true"
+        with:
+          projectPath: .
+          tagName: v__VERSION__
+          releaseName: "Sensend v__VERSION__"
+          releaseBody: "Sensend v__VERSION__ cloud build."
+          releaseDraft: false
+          prerelease: false
+          updaterJsonPreferNsis: true
+          uploadUpdaterJson: true
+          uploadUpdaterSignatures: true
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: Sensend-RELEASE-[version]-[platform]-[arch]
